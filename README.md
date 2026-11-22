@@ -48,7 +48,7 @@ Art Supabase SMIS 移动端是 `art-supabase-pro` 中 SMIS（安全生产管理�
 
 ## 快速开始
 
-开发和构建使用 [supabase-mobile-pro](https://gitee.com/art-si/supabase-mobile-pro) 的公共样式。可在主仓的 `modules/` 中开发。单独检出时，在同一级放好对应版本的主仓，或用 `MOBILE_PRO_ROOT` 指向主仓目录。
+开发和构建使用 [supabase-mobile-pro](https://gitee.com/art-si/supabase-mobile-pro) 的公共组件和样式。单独检出时，`pnpm install` 会从 Gitee 下载锁定提交的主仓源码包。在主仓的 `modules/` 中开发时会使用主仓源码，也可用 `MOBILE_PRO_ROOT` 指定联调目录。
 
 建议使用 Node.js 22 与 pnpm。
 
@@ -103,7 +103,6 @@ H5 生产文件输出到 `docs/`，包含 `.nojekyll`，使用相对资源路径
 - `.agents/skills`：同步司机端全部 22 个 skills，项目质量规则已适配 SMIS。
 
 ```powershell
-pnpm icons:build
 pnpm typecheck
 pnpm build:h5
 pnpm build:mp-weixin

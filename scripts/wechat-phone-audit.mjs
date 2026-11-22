@@ -2,14 +2,16 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { createPinia, setActivePinia } from 'pinia'
 import { createServer } from 'vite'
-import { applicationRoot, loadMobilePro } from './mobile-pro.mjs'
+import { loadMobilePro } from 'supabase-mobile-pro/scripts/consumer.mjs'
+
+const applicationRoot = fileURLToPath(new URL('..', import.meta.url))
 
 const origin = 'http://127.0.0.1:0'
 const session = { access_token: 'audit-phone-access', refresh_token: 'audit-phone-refresh', expires_in: 3600, user: { id: 'audit-user' } }
 const sessionKey = 'smis-mobile-session'
 const edgePath = '/functions/v1/mobile-wechat-auth'
 const profilePath = '/rest/v1/rpc/smis_get_hazard_reporting_options_secure'
-const { prepareMobileCore } = await loadMobilePro()
+const { prepareMobileCore } = await loadMobilePro(applicationRoot)
 const api = await createServer({
   configFile: false,
   root: applicationRoot,

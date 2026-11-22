@@ -1,8 +1,7 @@
 import { defineConfig } from 'vite'
-import uniPlugin from '@dcloudio/vite-plugin-uni'
-import { applicationRoot, loadMobilePro } from './scripts/mobile-pro.mjs'
+import { loadMobilePro } from 'supabase-mobile-pro/scripts/consumer.mjs'
 
 export default defineConfig(async () => {
-  const { createMobileViteConfig } = await loadMobilePro()
-  return createMobileViteConfig(applicationRoot, uniPlugin)
+  const { createMobileViteConfig } = await loadMobilePro(import.meta.dirname)
+  return createMobileViteConfig(import.meta.dirname)
 })
