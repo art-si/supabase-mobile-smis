@@ -4,7 +4,8 @@ import MobileLoadingStatus from '@mobile-core/components/MobileLoadingStatus.vue
 
 import { usePageTheme } from '@/composables/usePageTheme'
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app'
+import { onReachBottom, onShow } from '@dcloudio/uni-app'
+import { usePullDownRefresh } from '@mobile-core/pull-down-refresh'
 import SmisBottomNav from '@/components/business/SmisBottomNav.vue'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
 import MobileAction from '@mobile-core/components/MobileAction.vue'
@@ -88,14 +89,13 @@ async function load(reset = true) {
     if (isCurrent()) {
       loading.value = false
       loadingMore.value = false
-      uni.stopPullDownRefresh()
     }
   }
 }
 
 function open(url: string) { uni.navigateTo({ url }) }
 onShow(() => load(true))
-onPullDownRefresh(() => load(true))
+usePullDownRefresh(() => load(true), () => !loading.value)
 onReachBottom(() => { if (!loadError.value) void load(false) })
 onBeforeUnmount(requests.invalidate)
 </script>
@@ -114,7 +114,6 @@ onBeforeUnmount(requests.invalidate)
         ]" />
         <view class="message-toolbar">
           <text class="section-title" role="heading" aria-level="2">待跟进提醒</text>
-          <MobileAction variant="link" aria-label="刷新消息" :disabled="loading" @click="load()">刷新</MobileAction>
         </view>
         <view :aria-busy="loading || loadingMore || undefined">
           <view v-for="group in grouped" :key="group.day" class="message-group">

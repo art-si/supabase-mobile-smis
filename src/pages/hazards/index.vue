@@ -6,7 +6,8 @@ import MobileLoadingStatus from '@mobile-core/components/MobileLoadingStatus.vue
 
 import { usePageTheme } from '@/composables/usePageTheme'
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app'
+import { onReachBottom, onShow } from '@dcloudio/uni-app'
+import { usePullDownRefresh } from '@mobile-core/pull-down-refresh'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
 import SmisStatusTag from '@/components/business/SmisStatusTag.vue'
@@ -74,7 +75,6 @@ async function load(reset = true) {
     if (isCurrent()) {
       loading.value = false
       loadingMore.value = false
-      uni.stopPullDownRefresh()
     }
   }
 }
@@ -92,7 +92,7 @@ function openDetail(id: string) { uni.navigateTo({ url: `/pages/hazards/detail?i
 function openReport() { uni.navigateTo({ url: '/pages/quick-report/index' }) }
 
 onShow(() => load(true))
-onPullDownRefresh(() => load(true))
+usePullDownRefresh(() => load(true), () => !loading.value)
 onReachBottom(() => { if (!loadError.value) void load(false) })
 onBeforeUnmount(requests.invalidate)
 </script>

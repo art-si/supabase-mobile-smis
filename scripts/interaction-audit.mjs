@@ -8,13 +8,35 @@ const flowOutput = process.env.SMIS_AUDIT_FLOW_OUTPUT
 if (flowOutput) await mkdir(flowOutput, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const photoPng = { name: 'audit.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aA0cAAAAASUVORK5CYII=', 'base64') }
-async function choosePhoto(page) {
+async function choosePhoto(page, photo = photoPng) {
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: '拍照上传' }).click()
-  await (await chooser).setFiles(photoPng)
+  await (await chooser).setFiles(photo)
 }
 async function capture(page, name) {
   if (flowOutput) await page.screenshot({ path: resolve(flowOutput, `${name}.png`) })
+}
+async function assertFullWidthDock(page, selector) {
+  const geometry = await page.locator(selector).evaluate(element => {
+    const dock = element.getBoundingClientRect()
+    const workspace = element.closest('.mobile-workspace--sticky-dock').getBoundingClientRect()
+    return { dock: dock.width, workspace: workspace.width, offset: Math.abs(dock.left - workspace.left) }
+  })
+  assert.ok(Math.abs(geometry.dock - geometry.workspace) <= 1 && geometry.offset <= 1,
+    `The action dock must span its workspace: ${JSON.stringify(geometry)}`)
+}
+async function pullDown(page) {
+  await page.evaluate(() => { window.scrollTo(0, 0); document.body.scrollTop = 0; document.documentElement.scrollTop = 0 })
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  const client = await page.context().newCDPSession(page)
+  const touch = (type, y) => client.send('Input.dispatchTouchEvent', {
+    type, touchPoints: type === 'touchEnd' ? [] : [{ x: 150, y, id: 1 }]
+  })
+  try {
+    await touch('touchStart', 170)
+    for (const y of [185, 210, 245, 285, 330, 375, 420]) await touch('touchMove', y)
+    await touch('touchEnd')
+  } finally { await client.detach() }
 }
 async function auditScheduleDay() {
   const runs = []
@@ -150,7 +172,7 @@ async function auditScheduleDay() {
 }
 
 async function auditInteractions() {
-  const page = await browser.newPage({ viewport: { width: 393, height: 852 } })
+  const page = await browser.newPage({ viewport: { width: 393, height: 852 }, hasTouch: true })
   const state = { empty: false, failure: false }
   await installBuiltPages(page, base)
   await installFixtures(page, state)
@@ -190,12 +212,22 @@ async function auditInteractions() {
   assert.equal(await page.locator('.location-field__input input').evaluate(input => document.activeElement === input), true)
   await capture(page, 'report-inline-errors')
   state.uploadFailure = true
-  await choosePhoto(page)
+  await choosePhoto(page, { name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') })
   const retryPhoto = page.getByRole('button', { name: '重新上传第 1 张现场照片' })
   await retryPhoto.waitFor()
+  await page.getByRole('button', { name: '预览第 1 张现场照片原图' }).waitFor()
+  const removePhoto = page.getByRole('button', { name: '删除第 1 张现场照片' })
+  const uploadControls = await removePhoto.evaluate(element => {
+    const remove = element.getBoundingClientRect(), tile = element.closest('.mobile-evidence__item').getBoundingClientRect()
+    const retry = element.closest('.mobile-evidence__item').querySelector('.evidence-upload__retry').getBoundingClientRect()
+    const original = element.closest('.mobile-evidence__item').querySelector('.mobile-evidence__original').getBoundingClientRect()
+    return { width: remove.width, height: remove.height, top: remove.top - tile.top, right: tile.right - remove.right, overlap: remove.bottom - retry.top, originalOverlap: retry.bottom - original.top }
+  })
+  assert.ok(uploadControls.width >= 44 && uploadControls.height >= 44 && uploadControls.top <= 1 && uploadControls.right <= 1 && uploadControls.overlap <= 0 && uploadControls.originalOverlap <= 0,
+    `The upload controls must not overlap: ${JSON.stringify(uploadControls)}`)
+  await capture(page, 'report-photo-upload-error')
   state.uploadFailure = false
   await retryPhoto.click()
-  const removePhoto = page.getByRole('button', { name: '删除第 1 张现场照片' })
   await retryPhoto.waitFor({ state: 'hidden' })
   await removePhoto.click()
   await removePhoto.waitFor({ state: 'hidden' })
@@ -249,6 +281,7 @@ async function auditInteractions() {
   await page.locator('.report-submit').click()
   const reportError = page.locator('.report-action-dock').getByRole('alert')
   await reportError.waitFor()
+  await assertFullWidthDock(page, '.report-action-dock')
   const reportErrorBox = await reportError.boundingBox()
   const reportSubmitBox = await page.locator('.report-submit').boundingBox()
   assert.ok(reportErrorBox.y + reportErrorBox.height <= reportSubmitBox.y, 'Submit failure stays above the report action')
@@ -278,6 +311,7 @@ async function auditInteractions() {
   await page.getByRole('button', { name: '保存进度', exact: true }).click()
   const saveError = page.locator('.task-dock').getByRole('alert')
   await saveError.waitFor()
+  await assertFullWidthDock(page, '.task-dock')
   const taskErrorBox = await saveError.boundingBox()
   const taskActionBox = await page.locator('.task-dock .mobile-dock__actions').boundingBox()
   assert.ok(taskErrorBox.y + taskErrorBox.height <= taskActionBox.y, 'Save failure stays above the inspection actions')
@@ -435,14 +469,17 @@ async function auditInteractions() {
   await capture(page, 'schedule-historical-shifts')
   state.dense = true
   state.delayMessagePage = true
-  await page.goto(`${base}#/pages/messages/index`)
+  await page.evaluate(() => new Promise((resolve, reject) => uni.navigateTo({ url: '/pages/messages/index', success: resolve, fail: reject })))
   await page.locator('.message').nth(15).waitFor()
   await page.getByRole('button', { name: '加载更多', exact: true }).waitFor()
   const messagePage = page.waitForResponse(response => response.url().includes('smis_list_risk_inspection') && response.request().postDataJSON().p_from === 8)
-  await page.getByRole('button', { name: '加载更多', exact: true }).click()
+  // Scrolling to the footer triggers the app's automatic reach-bottom loading.
+  await page.getByRole('button', { name: '加载更多', exact: true }).evaluate(element => element.scrollIntoView({ block: 'end' }))
   await page.getByText('正在加载更多…', { exact: true }).waitFor()
   state.dense = false
-  await page.getByRole('button', { name: '刷新消息' }).click()
+  const refreshRequest = page.waitForRequest(request => request.url().includes('smis_list_risk_inspection') && request.postDataJSON().p_from === 0, { timeout: 5000 })
+  await pullDown(page)
+  await refreshRequest
   await page.getByText('已加载全部 2 条', { exact: true }).waitFor()
   await messagePage
   await page.getByText('已加载全部 2 条', { exact: true }).waitFor()

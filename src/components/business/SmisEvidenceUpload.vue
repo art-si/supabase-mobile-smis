@@ -144,6 +144,7 @@ function remove(item?: EvidenceItem) {
     <MobileEvidence
       class="evidence-upload__controls"
       :images="images" :label="title" :limit="max" :disabled="disabled" :uploading="busy"
+      overlay-remove status-overlay
       @remove="remove(items[$event])" @upload="addPhotos"
     >
       <template #status="{ index }">
@@ -180,7 +181,7 @@ function remove(item?: EvidenceItem) {
 .evidence-upload__controls { margin-top: 8px; }
 .evidence-upload__state,
 .evidence-upload__retry { text-align: center; font-size: 12px; line-height: 1.4; }
-.evidence-upload__state { padding: 6px 4px; color: var(--smis-muted); }
-.evidence-upload__retry.mobile-action { --mobile-inline-pair-gap: 4px; --mobile-inline-pair-leading: 1.4; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 4px; color: var(--smis-red-strong); }
+.evidence-upload__state { padding: 6px 8px; border-radius: 8px; background: rgba(20, 35, 34, .8); color: #fff; }
+.evidence-upload__retry.mobile-action { --mobile-inline-pair-gap: 4px; --mobile-inline-pair-leading: 1.4; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 4px; border-radius: 0 0 10px 10px; background: rgba(20, 35, 34, .88); color: #fff; }
 .evidence-upload__hint { display: block; margin-top: 12rpx; color: var(--smis-text-muted); font-size: clamp(13px, 18rpx, 14px); line-height: 1.45; }
 </style>
