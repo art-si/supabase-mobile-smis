@@ -469,7 +469,9 @@ async function auditInteractions() {
   await capture(page, 'schedule-historical-shifts')
   state.dense = true
   state.delayMessagePage = true
-  await page.evaluate(() => new Promise((resolve, reject) => uni.navigateTo({ url: '/pages/messages/index', success: resolve, fail: reject })))
+  await page.goto(`${base}#/pages/home/index`)
+  await page.getByRole('link', { name: '消息', exact: true }).click()
+  await page.waitForURL(/#\/pages\/messages\/index/)
   await page.locator('.message').nth(15).waitFor()
   await page.getByRole('button', { name: '加载更多', exact: true }).waitFor()
   const messagePage = page.waitForResponse(response => response.url().includes('smis_list_risk_inspection') && response.request().postDataJSON().p_from === 8)
