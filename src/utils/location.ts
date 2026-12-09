@@ -1,3 +1,4 @@
+import { createBrowserSdkLoader } from '@mobile-core/browser-sdk'
 import { captureBrowserGcj02, captureNativeGcj02, type LocationCoordinates } from '@mobile-core/location'
 
 export interface CapturedLocation extends LocationCoordinates {
@@ -30,8 +31,6 @@ declare global {
   }
 }
 
-let amapLoader: Promise<AmapApi> | undefined
-
 export async function getCurrentGcj02Location(): Promise<CapturedLocation> {
   // #ifdef H5
   const coordinates = await captureBrowserGcj02()
@@ -48,7 +47,7 @@ async function reverseGeocode(longitude: number, latitude: number) {
   const key = import.meta.env.VITE_AMAP_KEY
   if (!key) return undefined
   try {
-    const AMap = await loadAmap(key)
+    const AMap = await loadAmap()
     if (!AMap.Geocoder) return undefined
     const geocoder = new AMap.Geocoder({ extensions: 'all' })
     return await new Promise<ReturnType<typeof formatAddress>>((resolve) => {
@@ -90,56 +89,30 @@ function formatAddress(address: unknown) {
   return locationText ? { poiName, addressText, locationText } : undefined
 }
 
-function loadAmap(key: string): Promise<AmapApi> {
-  if (window.AMap?.Geocoder && window.AMap.Map) return Promise.resolve(window.AMap)
-  if (amapLoader) return amapLoader
-
-  const securityJsCode = import.meta.env.VITE_AMAP_SECURITY_JS_CODE
-  if (securityJsCode) window._AMapSecurityConfig = { securityJsCode }
-
-  amapLoader = new Promise<AmapApi>((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('地图加载超时，请检查网络后重试')), 12000)
-    const finish = () => {
-      const AMap = window.AMap
-      if (!AMap) {
-        clearTimeout(timeout)
-        reject(new Error('高德地图服务加载失败'))
-        return
-      }
-      if (AMap.Geocoder) {
-        clearTimeout(timeout)
-        resolve(AMap)
-        return
-      }
+const loadAmap = createBrowserSdkLoader<AmapApi>({
+  readSdk: () => window.AMap,
+  url: () => `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(import.meta.env.VITE_AMAP_KEY || '')}&plugin=AMap.Geocoder`,
+  prepare: () => {
+    const securityJsCode = import.meta.env.VITE_AMAP_SECURITY_JS_CODE
+    if (securityJsCode) window._AMapSecurityConfig = { securityJsCode }
+  },
+  ready: AMap => {
+    if (AMap.Geocoder) return
+    if (!AMap.plugin) throw new Error('地址解析服务不可用')
+    return new Promise<void>((resolve, reject) => {
       AMap.plugin?.(['AMap.Geocoder'], () => {
-        clearTimeout(timeout)
-        AMap.Geocoder ? resolve(AMap) : reject(new Error('地址解析服务不可用'))
+        AMap.Geocoder ? resolve() : reject(new Error('地址解析服务不可用'))
       })
-    }
-    document.querySelector('script[data-smis-amap-geocoder]')?.remove()
-
-    const script = document.createElement('script')
-    script.dataset.smisAmapGeocoder = 'true'
-    script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&plugin=AMap.Geocoder`
-    script.async = true
-    script.onload = finish
-    script.onerror = () => {
-      clearTimeout(timeout)
-      reject(new Error('高德地图服务加载失败'))
-    }
-    document.head.appendChild(script)
-  }).catch((error) => {
-    amapLoader = undefined
-    throw error
-  })
-
-  return amapLoader
-}
+    })
+  },
+  loadError: () => new Error('高德地图服务加载失败'),
+  timeoutError: () => new Error('地图加载超时，请检查网络后重试')
+})
 
 export async function createAmapPointMap(containerId: string, point: CapturedLocation): Promise<AmapMapHandle> {
   const key = import.meta.env.VITE_AMAP_KEY
   if (!key) throw new Error('地图暂不可用，已保留位置坐标')
-  const AMap = await loadAmap(key)
+  const AMap = await loadAmap()
   if (!AMap.Map || !AMap.Marker) throw new Error('地图服务暂不可用，请重试')
 
   const map = new AMap.Map(containerId, {
