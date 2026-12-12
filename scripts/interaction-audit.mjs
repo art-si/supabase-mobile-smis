@@ -388,12 +388,36 @@ async function auditInteractions() {
   await page.getByRole('button', { name: '显示密码' }).click()
   await page.getByRole('button', { name: '隐藏密码' }).click()
   await page.getByRole('button', { name: '显示密码' }).waitFor()
+  const reads = []
+  const recordRead = request => {
+    const { pathname, searchParams } = new URL(request.url())
+    if (pathname === '/rest/v1/sys_dict_type' || pathname === '/rest/v1/sys_dictionary') {
+      reads.push({ pathname, searchParams, authenticated: request.headers().authorization === 'Bearer ' + session.access_token })
+    }
+  }
+  page.on('request', recordRead)
   const loginRequests = []
   page.on('request', request => { if (/functions\/v1\/check_user_status|auth\/v1\/token/.test(request.url())) loginRequests.push(request.url()) })
   await page.locator('input').nth(0).fill('audit@example.com')
   await page.locator('input').nth(1).fill('audit-password')
   await page.getByText('登录', { exact: true }).click()
   await page.waitForURL(/#\/pages\/home\/index/)
+  page.off('request', recordRead)
+  for (const [table, columns] of [
+    ['sys_dict_type', 'id,code,name'],
+    ['sys_dictionary', 'id,type_id,value,label,color,tag_type']
+  ]) {
+    const pages = reads.filter(read => read.pathname === '/rest/v1/' + table)
+    assert.deepEqual(pages.map(read => read.searchParams.get('offset')), ['0', '2', '3'])
+    for (const { searchParams, authenticated } of pages) {
+      assert.ok(authenticated)
+      assert.equal(searchParams.get('select'), columns)
+      assert.equal(searchParams.get('limit'), '500')
+      assert.equal(searchParams.get('order'), 'sort.asc,id.asc')
+      assert.equal(searchParams.get('status'), 'eq.1')
+      assert.equal(searchParams.get('node_type'), table === 'sys_dict_type' ? 'eq.dictionary' : null)
+    }
+  }
   assert.ok(loginRequests.some(url => url.includes('check_user_status')), 'Login must send the account status request')
   assert.ok(loginRequests.some(url => url.includes('grant_type=password')), 'Login must send the password token request')
   await seedSession(page)
@@ -471,7 +495,11 @@ async function auditInteractions() {
   })
   await location.fill('二号车间东侧设备点位')
   await page.getByRole('button', { name: '隐患等级', exact: true }).click()
-  await page.getByRole('dialog', { name: '隐患等级' }).getByRole('button', { name: 'D级 · 一般隐患' }).click()
+  const grades = page.getByRole('dialog', { name: '隐患等级' })
+  const grade = grades.getByRole('button', { name: 'D级 · 一般现场隐患', exact: true })
+  await grade.waitFor()
+  await capture(page, 'report-web-grade')
+  await grade.click()
   const description = page.getByRole('textbox', { name: '隐患描述' })
   await page.locator('.report-submit').click()
   await page.getByRole('alert').getByText('请描述现场隐患', { exact: true }).waitFor()
@@ -498,7 +526,9 @@ async function auditInteractions() {
   assert.equal(await page.locator('textarea').first().inputValue(), '设备防护罩松动，需隔离检查。')
   await removePhoto.waitFor()
   state.rejectReport = false
+  const reportRequest = page.waitForRequest(request => request.url().includes('smis_submit_hazard_source_report_secure'))
   await page.locator('.report-submit').click()
+  assert.equal((await reportRequest).postDataJSON().p_payload.hazard_level, 'D')
   await page.getByText('上报成功', { exact: true }).waitFor()
   assert.equal(await page.locator('#report-receipt-reference').innerText(), '隐患编号 HZ-20261008-0001')
   await capture(page, 'report-receipt')
@@ -653,8 +683,10 @@ async function auditInteractions() {
   await capture(page, 'workbench-native-groups')
   await page.getByRole('button', { name: /设备台账/ }).click()
   await page.waitForURL(/#\/pages\/equipment\/index/)
+  await page.locator('.equipment-list').getByText('投入使用', { exact: true }).first().waitFor()
   await page.locator('.equipment-list .equipment').first().click()
   await page.waitForURL(/#\/pages\/equipment\/detail/)
+  await page.getByText('A级重点', { exact: true }).waitFor()
   state.shiftByMonth = true
   await page.goto(`${base}#/pages/schedule/index`)
   const monthLabel = page.locator('.calendar__head').getByText(/^\d{4}年\d{1,2}月$/)

@@ -24,12 +24,31 @@ const task = { id: 'audit-task', taskNo: 'RISK-20261008-0001', riskPointName: lo
 const taskDetail = { ...task, attachmentUrls: [], events: [], items: [{ id: 'item-1', inspectionContent: '检查设备防护罩、联锁保护与现场警示标识是否完好，确认通道无遮挡。', result: 'pending', attachmentUrls: [], sort: 1, standardName: '现场安全检查标准' }, { id: 'item-2', inspectionContent: '核查消防器材有效期和危险品隔离措施。', result: 'pending', attachmentUrls: [], sort: 2 }] }
 const hazard = { id: 'audit-hazard', hazardNo: 'HZ-20261008-0001', sourceType: 'quick_report', description: `${longName}发现设备防护缺失，需要及时隔离并完善现场安全防护措施。`, location: longName, hazardLevel: 'D', status: 'rectifying', reporterEmployeeName: '张安全', reportedAt: date, imageUrls: [], rectificationDeadline: date, rectificationResponsibleEmployeeName: '李现场', rectificationImageUrls: [], acceptanceImageUrls: [], events: [] }
 const equipment = { id: 'audit-equipment', equipmentCode: 'EQ-20261008-000001', equipmentName: '二号生产线全自动联锁保护压力设备', equipmentKind: 'boiler', specification: '额定压力 1.6 MPa', model: 'SMIS-2026-A', manufacturer: '安全设备制造有限公司', detailLocation: longName, useStatus: 'in_use', operationStatus: 'normal', assetStatus: 'active', importanceLevel: 'A', isMajorHazardSource: false, isSpecialEquipment: true, status: '1', attachmentCount: 0, inspectionCount: 2, nextInspectionDueDate: '2026-10-18', category: { categoryName: '压力设备' }, usingOrganization: { organizationName: '生产车间' }, responsible: { employeeName: '张安全' } }
+// Only browser fixtures. Distinct labels prevent the app's offline fallbacks from passing this check.
+const dictionaries = {
+  '/rest/v1/sys_dict_type': [
+    { id: 'type-1', code: 'smisEquipmentUseStatus', name: '使用状态' },
+    { id: 'type-2', code: 'smisEquipmentImportanceLevel', name: '重要等级' },
+    { id: 'type-3', code: 'smisHazardLevel', name: '隐患等级' }
+  ],
+  '/rest/v1/sys_dictionary': [
+    { id: 'entry-1', type_id: 'type-1', value: 'in_use', label: '投入使用' },
+    { id: 'entry-2', type_id: 'type-2', value: 'A', label: 'A级重点' },
+    { id: 'entry-3', type_id: 'type-3', value: 'D', label: 'D级 · 一般现场隐患', tag_type: 'warning' }
+  ]
+}
 const overview = { total: 1, notStarted: 0, inProgress: 1, overdue: 0, completed: 0, cancelled: 0 }
 export async function installFixtures(page, state = { empty: false, failure: false }) {
   const executions = new Map()
   await page.route('**/audit-evidence.svg*', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#e2e8f0"/><path d="M0 330h600v70H0z" fill="#94a3b8"/><path d="M80 330V150l120 70V150l120 70V120h180v210z" fill="#64748b"/><path d="M340 170h110v100H340z" fill="#cbd5e1"/><path d="M120 270h140v20H120z" fill="#fbbf24"/></svg>' }))
   await page.route(url => ['smis-audit.invalid', 'ckbftoopuyophiebamwy.supabase.co'].includes(url.hostname) || url.origin === process.env.SMIS_AUDIT_API_ORIGIN, async route => {
-    const path = new URL(route.request().url()).pathname
+    const { pathname: path, searchParams } = new URL(route.request().url())
+    if (Object.hasOwn(dictionaries, path)) {
+      // A short page is not EOF: simulate a lower server cap than the requested size.
+      const offset = Number(searchParams.get('offset'))
+      const limit = Math.min(2, Number(searchParams.get('limit')))
+      return route.fulfill({ status: 200, json: dictionaries[path].slice(offset, offset + limit) })
+    }
     if (path.includes('/storage/v1/object/public/')) return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#94a3b8"/></svg>' })
     if (path.includes('/storage/v1/object/attachments/')) {
       if (state.uploadFailure) return route.fulfill({ status: 503, json: { message: '照片上传失败，请重试' } })
