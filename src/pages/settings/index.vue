@@ -17,6 +17,7 @@ onShow(() => { void auth.ensureValidSession() })
       <MobileTopBar capsule="always" title="外观设置" eyebrow="偏好设置" subtitle="调整安全生产移动端的显示方式" show-back />
       <view class="page-body" role="main">
         <MobileAppearanceSettings
+          show-mode
           :model-value="theme.preset"
           :persist-preset="theme.selectPreset"
         />
