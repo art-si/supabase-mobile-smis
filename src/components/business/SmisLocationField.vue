@@ -199,21 +199,21 @@ onBeforeUnmount(() => { locationSequence++; mapSequence++; h5Map?.destroy?.() })
 
 <style scoped lang="scss">
 .location-field { min-width: 0; }
-.location-field__actions { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.location-field__button { flex: none; padding-inline: 14px; }
-.location-field__clear { --mobile-action-link-color: var(--smis-text-secondary); --mobile-action-link-font-size: max(24rpx, 13px); --mobile-action-link-padding: 0 10px; }
-.location-field__map-shell { margin-top: 12rpx; overflow: hidden; border: 1rpx solid var(--smis-control-border); border-radius: 16rpx; background: #fff; }
-.location-field__resolved { --mobile-inline-pair-leading: 1.6; --mobile-inline-pair-gap: 12rpx; padding: 16rpx; border-bottom: 1rpx solid var(--smis-line-soft); display: flex; font-size: clamp(13px, 22rpx, 14px); }
-.location-field__resolved-icon { width: 50rpx; height: 50rpx; border-radius: 14rpx; color: var(--smis-primary); background: var(--smis-primary-soft); }
-.location-field__resolved-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.location-field__resolved-title { color: var(--smis-text); font-weight: 700; line-height: inherit; }
-.location-field__resolved-address { margin-top: 4rpx; color: var(--smis-text-secondary); font-size: clamp(13px, 19rpx, 14px); line-height: 1.65; }
-.location-field__coordinates { margin-top: 5rpx; color: var(--smis-text-muted); font-size: clamp(13px, 17rpx, 14px); line-height: 1.35; font-variant-numeric: tabular-nums; }
+.location-field__actions { margin-top: var(--mobile-space-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--mobile-space-2); }
+.location-field__button { flex: none; padding-inline: var(--mobile-space-4); }
+.location-field__clear { --mobile-action-link-color: var(--smis-text-secondary); --mobile-action-link-font-size: max(24rpx, 13px); --mobile-action-link-padding: 0 var(--mobile-space-3); }
+.location-field__map-shell { margin-top: var(--mobile-space-2); overflow: hidden; border: var(--mobile-hairline) solid var(--smis-control-border); border-radius: var(--mobile-control-radius); background: var(--smis-surface); }
+.location-field__resolved { --mobile-inline-pair-leading: 1.6; --mobile-inline-pair-gap: var(--mobile-space-2); padding: var(--mobile-space-2); border-bottom: var(--mobile-hairline) solid var(--mobile-workspace-line); display: flex; font-size: var(--mobile-type-label); }
+.location-field__resolved-icon { width: 50rpx; height: 50rpx; border-radius: var(--mobile-control-radius); color: var(--smis-primary); background: var(--mobile-workspace-accent-surface); }
+.location-field__resolved-copy { overflow-wrap: anywhere; min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.location-field__resolved-title { color: var(--smis-text); font-weight: var(--mobile-font-bold); line-height: inherit; }
+.location-field__resolved-address { margin-top: 4rpx; color: var(--smis-text-secondary); font-size: var(--mobile-type-label); line-height: 1.65; }
+.location-field__coordinates { margin-top: 5rpx; color: var(--smis-muted); font-size: var(--mobile-type-label); line-height: 1.35; font-variant-numeric: tabular-nums; }
 .location-field__map { display: block; width: 100%; height: 230rpx; }
-.location-field__map-frame { position: relative; min-height: max(300rpx, 180px); }
-.location-field__map--h5 { height: max(300rpx, 180px); }
-.location-field__map-state { position: absolute; inset: 0; padding: 20rpx; background: var(--smis-panel); color: var(--smis-text-secondary); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14rpx; font-size: 13px; text-align: center; line-height: 1.5; }
-.location-field__map-state .small { font-size: 12px; }
-.location-field__map-meta { min-height: 58rpx; padding: 0 16rpx; color: var(--smis-text-muted); display: flex; align-items: center; justify-content: space-between; gap: 12rpx; font-size: clamp(13px, 18rpx, 14px); }
-.location-field__map-status { color: var(--smis-success); font-weight: 700; }
+.location-field__map-frame { display: grid; position: relative; min-height: max(300rpx, 180px); }
+.location-field__map--h5 { grid-area: 1 / 1; height: max(300rpx, 180px); }
+.location-field__map-state { grid-area: 1 / 1; padding: var(--mobile-space-3); background: var(--smis-panel); color: var(--smis-text-secondary); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mobile-space-2); font-size: var(--mobile-type-label); text-align: center; line-height: 1.5; }
+.location-field__map-state .small { font-size: var(--mobile-type-caption); }
+.location-field__map-meta { flex-wrap: wrap; min-height: 58rpx; padding: 0 var(--mobile-space-2); color: var(--smis-muted); display: flex; align-items: center; justify-content: space-between; gap: var(--mobile-space-2); font-size: var(--mobile-type-label); }
+.location-field__map-status { color: var(--smis-green-strong); font-weight: var(--mobile-font-bold); }
 </style>

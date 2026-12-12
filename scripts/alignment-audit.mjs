@@ -1,12 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
-import { installFixtures, session } from './audit-fixtures.mjs'
+import { installBuiltPages, installFixtures, session } from './audit-fixtures.mjs'
 
 const base = process.env.SMIS_AUDIT_BASE || 'http://127.0.0.1:5173/'
 const output = resolve(process.env.SMIS_AUDIT_OUTPUT || 'artifacts/alignment-audit')
 const cases = [
-  ['home/index', [['首页上报入口', '.report-entry', '.report-entry__icon', ':scope > uni-view:nth-child(2)'], ['首页快捷入口', '.quick-card', '.quick-card__icon', ':scope > uni-text'], ['首页排班入口', '.schedule-card', ':scope > .mobile-icon', ':scope > uni-view']]],
+  ['home/index', [['首页上报入口', '.home-report .mobile-inline-pair', '.mobile-icon', '.mobile-inline-pair__label'], ['首页快捷入口', '.home-module-list .mobile-row', '.mobile-row__icon', '.mobile-row__body'], ['优先处理', '.home-task', '.mobile-row__chevron', '.mobile-row__body']]],
   ['workbench/index', [['工作台服务图标', '.mobile-row', '.mobile-row__icon', '.mobile-row__body'], ['服务搜索', '.mobile-search', '.mobile-search__icon', 'input']]],
   ['messages/index', [['消息图标', '.message', '.message__icon', '.message__copy'], ['消息箭头', '.message', ':scope > .mobile-icon', '.message__copy']]],
   ['equipment/index', [['设备卡片图标', '.equipment__top', '.equipment__icon', '.equipment__copy'], ['设备卡片箭头', '.equipment__top', ':scope > .mobile-icon', '.equipment__copy'], ['设备地点', '.equipment__location', '.mobile-icon', ':scope > uni-text', 'first']]],
@@ -25,7 +25,7 @@ const cases = [
 ]
 
 const iconBoxes = [
-  '.report-entry__icon', '.quick-card__icon', '.safe-state__icon', '.message__icon', '.equipment__icon',
+  '.tile-icon', '.message__icon', '.equipment__icon',
   '.identity__fallback', '.info-icon', '.action__icon', '.form-section__icon', '.location-field__resolved-icon',
   '.mobile-row__icon', '.month-action', '.theme-picker__choice[aria-pressed="true"] .theme-picker__check', '.mobile-sheet__close'
 ]
@@ -59,7 +59,9 @@ async function measure(page, checks) {
     return rules.map(([name, row, graphic, caption, anchor]) => {
       const offsets = [...document.querySelectorAll(row)].flatMap(container => {
         const icon = graphic === '#text' ? (() => {
-          const node = [...container.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+          const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+          let node = walker.nextNode()
+          while (node && !node.textContent.trim()) node = walker.nextNode()
           if (!node) return null
           const range = document.createRange()
           range.selectNodeContents(node)
@@ -83,6 +85,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 852 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     page.setDefaultTimeout(60_000)
     const state = { dense: true, unlinked: true, noSites: true }
+    await installBuiltPages(page, base)
     await installFixtures(page, state)
     await page.addInitScript(value => {
       if (!location.protocol.startsWith('http')) return
@@ -92,7 +95,7 @@ try {
     for (const [route, checks] of cases) {
       await page.goto('about:blank')
       await page.goto(`${base}#/pages/${route}`)
-      await page.locator('uni-page-body .page-shell, uni-page-body .login-page').waitFor()
+      await page.locator('uni-page-body .page-shell').waitFor()
       if (checks.length) await page.locator(checks.at(-1)[1]).first().waitFor({ state: 'attached' })
       await page.evaluate(() => document.fonts.ready)
       const geometry = await measure(page, checks)

@@ -13,11 +13,11 @@ onShow(() => { void auth.ensureValidSession() })
 
 <template>
   <wd-config-provider :theme="themeName">
-    <MobileWorkspace container-class="page-shell">
-      <MobileTopBar capsule="always" title="外观设置" eyebrow="偏好设置" subtitle="调整安全生产移动端的显示方式" show-back />
+    <MobileWorkspace container-class="page-shell mobile-page mobile-business-account mobile-business-account--detail">
+      <MobileTopBar capsule="always" title="外观设置" show-back />
       <view class="page-body" role="main">
         <MobileAppearanceSettings
-          show-mode
+          show-mode :show-hint="false"
           :model-value="theme.preset"
           :persist-preset="theme.selectPreset"
         />

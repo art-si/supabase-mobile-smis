@@ -51,10 +51,10 @@ onShow(load)
 </script>
 <template>
   <wd-config-provider :theme="themeName">
-    <MobileWorkspace container-class="page-shell page-shell--tabbed">
+    <MobileWorkspace container-class="page-shell page-shell--tabbed mobile-page mobile-business-account">
       <MobileTopBar capsule="always" title="我的" />
       <view class="page-body mine-body" role="main">
-        <MobileAccountIdentity
+        <MobileAccountIdentity class="mobile-business-account__summary"
           :name="profile.profile?.employeeName || '安全生产用户'"
           :detail="profile.profile?.employeeNo || auth.user?.email || auth.user?.phone || '账号已登录'"
           :initials="Boolean(profile.profile?.employeeName)"
@@ -95,7 +95,7 @@ onShow(load)
         <view class="mobile-group-section">
           <MobileSectionHeading title="设置与账号" />
           <view class="mobile-group account-links">
-            <MobileAction class="mobile-row" @click="open('/pages/settings/index')">
+            <MobileAction class="mobile-row mobile-business-account__row" @click="open('/pages/settings/index')">
               <view class="mobile-row__icon" aria-hidden="true"><MobileIcon name="settings" size="18px" /></view>
               <text class="mobile-row__label mobile-row__body">外观设置</text>
               <MobileIcon class="mobile-row__chevron" name="chevron" size="14px" aria-hidden="true" />
@@ -112,12 +112,11 @@ onShow(load)
             <!-- #endif -->
           </view>
         </view>
-        <view class="mobile-group">
+        <view class="mobile-group mobile-settings-danger-row">
           <MobileAction class="mobile-row mobile-row--danger" @click="logoutVisible = true">
             <text class="mobile-row__label">退出登录</text>
           </MobileAction>
         </view>
-        <text class="version">SMIS Mobile · v0.1.0</text>
       </view>
       <SmisBottomNav active="mine" />
       <MobileSignOutDialog v-model="logoutVisible" :sign-out="auth.logout" />
@@ -125,8 +124,7 @@ onShow(load)
   </wd-config-provider>
 </template>
 <style scoped lang="scss">
-.mine-body { display: grid; gap: 16px; min-width: 0; }
-.link-warning { --mobile-inline-pair-gap: 8px; --mobile-inline-pair-leading: 1.6; padding: 12px; border-radius: 12px; background: var(--smis-orange-soft); color: var(--mobile-workspace-ink, var(--smis-text-strong)); font-size: max(13px, .8125rem); }
+.mine-body { display: grid; gap: var(--mobile-space-4); min-width: 0; }
+.link-warning { --mobile-inline-pair-gap: var(--mobile-space-2); --mobile-inline-pair-leading: 1.6; padding: var(--mobile-space-3); border-radius: var(--mobile-control-radius); background: var(--smis-orange-soft); color: var(--mobile-workspace-ink, var(--smis-text-strong)); font-size: var(--mobile-type-label); }
 .link-warning .mobile-inline-pair__icon { color: var(--smis-orange-strong); }
-.version { text-align: center; color: var(--smis-text-secondary); font-size: max(12px, .75rem); }
 </style>

@@ -172,16 +172,16 @@ function remove(item?: EvidenceItem) {
 </template>
 
 <style scoped lang="scss">
-.evidence-upload__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18rpx; }
+.evidence-upload__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--mobile-space-2); }
 .evidence-upload__copy { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.evidence-upload__title { color: var(--smis-text); font-size: 14px; font-weight: 700; }
-.required-mark { color: var(--smis-danger); }
-.evidence-upload__description { margin-top: 6rpx; color: var(--smis-text-muted); font-size: clamp(13px, 19rpx, 14px); line-height: 1.45; }
-.evidence-upload__quota { flex: 0 0 auto; color: var(--smis-text-muted); font-size: clamp(13px, 19rpx, 14px); font-variant-numeric: tabular-nums; }
-.evidence-upload__controls { margin-top: 8px; }
+.evidence-upload__title { color: var(--smis-text); font-size: var(--mobile-type-name); font-weight: var(--mobile-font-bold); }
+.required-mark { color: var(--smis-red-strong); }
+.evidence-upload__description { margin-top: var(--mobile-space-1); color: var(--smis-muted); font-size: var(--mobile-type-label); line-height: 1.45; }
+.evidence-upload__quota { flex: 0 0 auto; color: var(--smis-muted); font-size: var(--mobile-type-label); font-variant-numeric: tabular-nums; }
+.evidence-upload__controls { margin-top: var(--mobile-space-2); }
 .evidence-upload__state,
-.evidence-upload__retry { text-align: center; font-size: 12px; line-height: 1.4; }
-.evidence-upload__state { padding: 6px 8px; border-radius: 8px; background: rgba(20, 35, 34, .8); color: #fff; }
-.evidence-upload__retry.mobile-action { --mobile-inline-pair-gap: 4px; --mobile-inline-pair-leading: 1.4; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 4px; border-radius: 0 0 10px 10px; background: rgba(20, 35, 34, .88); color: #fff; }
-.evidence-upload__hint { display: block; margin-top: 12rpx; color: var(--smis-text-muted); font-size: clamp(13px, 18rpx, 14px); line-height: 1.45; }
+.evidence-upload__retry { text-align: center; font-size: var(--mobile-type-caption); line-height: 1.4; }
+.evidence-upload__state { padding: var(--mobile-space-2) var(--mobile-space-2); border-radius: 8px; background: rgba(20, 35, 34, .8); color: #fff; }
+.evidence-upload__retry.mobile-action { --mobile-inline-pair-gap: var(--mobile-space-1); --mobile-inline-pair-leading: 1.4; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: var(--mobile-space-1); border-radius: 0 0 10px 10px; background: rgba(20, 35, 34, .88); color: #fff; }
+.evidence-upload__hint { display: block; margin-top: var(--mobile-space-2); color: var(--smis-muted); font-size: var(--mobile-type-label); line-height: 1.45; }
 </style>

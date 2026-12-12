@@ -103,7 +103,7 @@ onBeforeUnmount(requests.invalidate)
 <template>
 <wd-config-provider :theme="themeName">
   <MobileWorkspace container-class="page-shell page-shell--tabbed">
-    <MobileTopBar capsule="always" title="安全消息" subtitle="需要跟进的巡查与验收" />
+    <MobileTopBar capsule="always" title="安全消息" />
     <view class="page-body message-body" role="main">
       <MobileLoadError v-if="loadError && !failedMore" :message="loadError" @retry="load()" />
       <MobileLoadingStatus v-if="loading" block :label="rows.length ? '正在更新消息…' : '正在读取提醒…'" />
@@ -112,9 +112,6 @@ onBeforeUnmount(requests.invalidate)
           { label: '逾期巡查', value: riskTotal, tone: 'danger' },
           { label: '待验收隐患', value: hazardTotal }
         ]" />
-        <view class="message-toolbar">
-          <text class="section-title" role="heading" aria-level="2">待跟进提醒</text>
-        </view>
         <view :aria-busy="loading || loadingMore || undefined">
           <view v-for="group in grouped" :key="group.day" class="message-group">
             <text class="message-group__date" role="heading" aria-level="2">{{ group.day }}</text>
@@ -126,7 +123,7 @@ onBeforeUnmount(requests.invalidate)
                   <text class="strong line-clamp-2">{{ item.title }}</text>
                   <text class="paragraph line-clamp-2">{{ item.body }}</text>
                 </view>
-                <MobileIcon name="chevron" size="24rpx" color="var(--smis-text-muted)" />
+                <MobileIcon name="chevron" size="24rpx" color="var(--smis-muted)" />
               </MobileAction>
             </view>
           </view>
@@ -145,21 +142,19 @@ onBeforeUnmount(requests.invalidate)
 </template>
 
 <style scoped lang="scss">
-.message-body { padding-top: 24rpx; }
-.notice-summary { margin-bottom: 16px; --mobile-metric-decoration: none; --mobile-metric-background: var(--smis-surface); }
-.message-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
-.message-group + .message-group { margin-top: 28rpx; }
-.message-group__date { display: block; margin: 0 4px 8px; font-size: max(14px, .875rem); font-weight: 650; color: var(--smis-muted); }
-.message.mobile-action { width: 100%; min-width: 0; margin: 0; padding: 24rpx; border: 0; border-radius: 0; background: var(--smis-surface); text-align: start; display: flex; align-items: center; gap: 16rpx; }
+.notice-summary { margin-bottom: var(--mobile-space-4); --mobile-metric-decoration: none; --mobile-metric-background: var(--smis-surface); }
+.message-group + .message-group { margin-top: var(--mobile-space-4); }
+.message-group__date { display: block; margin: 0 var(--mobile-space-1) var(--mobile-space-2); font-size: var(--mobile-type-name); font-weight: var(--mobile-font-semibold); color: var(--smis-muted); }
+.message.mobile-action { width: 100%; min-width: 0; margin: 0; padding: var(--mobile-space-3); border: 0; border-radius: 0; background: var(--smis-surface); text-align: start; display: flex; align-items: center; gap: var(--mobile-space-2); }
 .message.mobile-action:focus-visible { outline-offset: -3px; }
-.message + .message { border-top: 1rpx solid var(--smis-line); }
-.message__icon { width: 32px; height: 32px; border-radius: 10px; color: var(--smis-red-strong); background: var(--smis-red-soft); }
-.message__icon--acceptance { color: var(--smis-primary); background: var(--smis-primary-soft); }
-.message__copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 8rpx; }
-.message__meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
-.message__type { color: var(--smis-red-strong); font-size: max(13px, .8125rem); font-weight: 650; }
+.message + .message { border-top: var(--mobile-hairline) solid var(--smis-line); }
+.message__icon { width: 32px; height: 32px; border-radius: var(--mobile-control-radius); color: var(--smis-red-strong); background: var(--smis-red-soft); }
+.message__icon--acceptance { color: var(--smis-primary); background: var(--mobile-workspace-accent-surface); }
+.message__copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: var(--mobile-space-1); }
+.message__meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--mobile-space-1) var(--mobile-space-2); }
+.message__type { color: var(--smis-red-strong); font-size: var(--mobile-type-label); font-weight: var(--mobile-font-semibold); }
 .message__type--acceptance { color: var(--smis-primary-strong); }
-.message__copy .small { color: var(--smis-muted); font-size: max(13px, .8125rem); font-variant-numeric: tabular-nums; }
-.message__copy .strong { color: var(--smis-text-strong); font-size: max(15px, .9375rem); font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
-.message__copy .paragraph { color: var(--smis-muted); font-size: max(13px, .8125rem); line-height: 1.55; overflow-wrap: anywhere; }
+.message__copy .small { color: var(--smis-muted); font-size: var(--mobile-type-label); font-variant-numeric: tabular-nums; }
+.message__copy .strong { color: var(--smis-text-strong); font-size: var(--mobile-type-action); font-weight: var(--mobile-font-semibold); line-height: 1.45; overflow-wrap: anywhere; }
+.message__copy .paragraph { color: var(--smis-muted); font-size: var(--mobile-type-label); line-height: 1.55; overflow-wrap: anywhere; }
 </style>

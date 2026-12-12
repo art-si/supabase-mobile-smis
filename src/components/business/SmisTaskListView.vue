@@ -37,7 +37,7 @@ const status = ref<TaskStatus | ''>('')
 const rows = ref<Array<RiskTask | HazardInspectionTask>>([])
 const offset = ref(0)
 const total = ref(0)
-const overview = ref<TaskOverview>({ total: 0, notStarted: 0, inProgress: 0, overdue: 0, completed: 0, cancelled: 0 })
+const overview = ref<TaskOverview>()
 const tabs: Array<{ value: TaskStatus | ''; label: string }> = [
   { value: '', label: '全部' },
   { value: 'not_started', label: '待执行' },
@@ -80,12 +80,21 @@ async function load(reset = true) {
   }
 }
 
+function clearResults() {
+  overview.value = undefined
+  rows.value = []
+  offset.value = 0
+  total.value = 0
+}
+
 function search() {
+  if (searchTerm.value !== keyword.value.trim()) clearResults()
   searchTerm.value = keyword.value.trim()
   void load(true)
 }
 
 function select(value: TaskStatus | '') {
+  if (status.value !== value) clearResults()
   status.value = value
   void load(true)
 }
@@ -127,15 +136,13 @@ onBeforeUnmount(requests.invalidate)
   <MobileWorkspace container-class="page-shell">
     <MobileTopBar capsule="always"
       :title="kind === 'risk' ? '风险巡查' : '隐患排查'"
-      :eyebrow="kind === 'risk' ? 'RISK CONTROL' : 'FIELD INSPECTION'"
-      :subtitle="kind === 'risk' ? '分级管控，责任到人' : '逐项检查，异常转隐患'"
       show-back
     />
-    <view class="page-body task-body">
+    <view class="page-body task-body" role="main">
       <MobileLoadError v-if="loadError && !failedMore" :message="loadError" @retry="load()" />
-      <MobileMetricGrid :items="[{ label: '任务总数', value: overview.total }, { label: '执行中', value: overview.inProgress }, { label: '已逾期', value: overview.overdue, tone: 'danger' }]" />
+      <MobileMetricGrid :items="[{ label: '任务总数', value: overview?.total ?? '—' }, { label: '执行中', value: overview?.inProgress ?? '—' }, { label: '已逾期', value: overview?.overdue ?? '—', tone: 'danger' }]" />
 
-      <view class="task-tools surface-card">
+      <view class="task-tools">
         <MobileSearch
           v-model="keyword"
           name="task-keyword"
@@ -183,8 +190,7 @@ onBeforeUnmount(requests.invalidate)
 </template>
 
 <style scoped lang="scss">
-.task-body { padding-top: 28rpx; }
-.task-tools { margin-top: 20rpx; padding: 10rpx; display: flex; flex-direction: column; gap: 8rpx; overflow: hidden; }
-.task-list { margin-top: 20rpx; display: flex; flex-direction: column; gap: 18rpx; }
-.loading { min-height: 280rpx; margin-top: 20rpx; display: flex; align-items: center; justify-content: center; font-size: clamp(13px, 20rpx, 14px); }
+.task-tools { margin-top: var(--mobile-space-3); display: flex; flex-direction: column; gap: var(--mobile-space-2); }
+.task-list { margin-top: var(--mobile-space-3); display: flex; flex-direction: column; gap: var(--mobile-space-2); }
+.loading { min-height: 280rpx; margin-top: var(--mobile-space-3); display: flex; align-items: center; justify-content: center; font-size: var(--mobile-type-label); }
 </style>

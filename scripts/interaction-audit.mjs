@@ -45,7 +45,6 @@ async function auditScheduleDay() {
     try {
       const requestedMonths = []
       await page.clock.setFixedTime(new Date('2026-11-17T10:00:00+08:00'))
-      if (process.env.SMIS_AUDIT_BUILD) await page.route('**/*', route => route.abort())
       await installBuiltPages(page, base)
       await installFixtures(page)
       await page.route(url => url.pathname.endsWith('/smis_get_employee_shift_calendar_secure'), route => {
@@ -171,6 +170,80 @@ async function auditScheduleDay() {
   console.log('PASS: 393px touch and 320px keyboard schedule filtering, large text, today, history and full month')
 }
 
+async function auditDirectoryAndAppearance() {
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, colorScheme: 'light', reducedMotion: 'reduce' })
+  page.setDefaultTimeout(12000)
+  try {
+    await installBuiltPages(page, base)
+    await installFixtures(page)
+    const user = { ...session.user, id: '00000000-0000-4000-8000-000000000001' }
+    await page.addInitScript(value => localStorage.setItem('smis-mobile-session', JSON.stringify({ type: 'string', data: JSON.stringify(value) })), { ...session, user })
+    let mode = 'dark'
+    const writes = []
+    await page.route('**/auth/v1/user', route => {
+      if (route.request().method() === 'PUT') {
+        mode = route.request().postDataJSON().data.mobile_appearance_v1
+        writes.push(mode)
+      }
+      return route.fulfill({ json: { ...user, user_metadata: { mobile_appearance_v1: mode } } })
+    })
+    const open = async route => {
+      await page.goto('about:blank')
+      await page.goto(base + '#/pages/' + route + '/index')
+      await page.locator('.page-shell.mobile-appearance-dark').waitFor()
+    }
+    const arrive = route => page.waitForURL(url => url.hash.startsWith('#/pages/' + route + '/index'))
+    await open('home')
+    for (const [label, route] of [['消息', 'messages'], ['随手拍', 'quick-report'], ['工作台', 'workbench'], ['我的', 'mine'], ['首页', 'home']]) {
+      await page.locator('[aria-label="' + label + '"]:visible').last().tap()
+      await arrive(route)
+    }
+    const links = [['风险巡查', 'risk'], ['隐患排查', 'inspection'], ['隐患治理', 'hazards'], ['设备台账', 'equipment'], ['我的排班', 'schedule']]
+    for (const source of ['home', 'workbench', 'mine']) {
+      const paths = source === 'mine' ? [['我的排班', 'schedule'], ['安全消息', 'messages'], ['外观设置', 'settings']]
+        : [...links, [source === 'home' ? '随手拍上报' : '随手拍', 'quick-report']]
+      for (const [label, route] of paths) {
+        await open(source)
+        await page.locator('.page-body').getByText(label, { exact: true }).tap()
+        await arrive(route)
+        await page.locator('uni-page:last-of-type .page-shell.mobile-appearance-dark').waitFor()
+      }
+    }
+    const current = page.locator('uni-page:last-of-type')
+    for (const label of ['经典靛蓝', '海洋蓝', '青松绿']) {
+      await current.getByRole('button', { name: label }).tap()
+      await current.getByRole('button', { name: label, pressed: true }).waitFor()
+    }
+    for (const [label, expected] of [['亮色', 'light'], ['暗色', 'dark'], ['跟随系统', 'light']]) {
+      const updated = page.waitForResponse(r => r.url().endsWith('/auth/v1/user') && r.request().method() === 'PUT')
+      await current.getByRole('button', { name: label, exact: true }).tap()
+      await updated
+      await current.locator('.mobile-appearance-' + expected).waitFor()
+      await capture(page, 'appearance-' + mode)
+    }
+    assert.deepEqual(writes, ['light', 'dark', 'auto'])
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await current.locator('.mobile-appearance-dark').waitFor()
+    await page.reload()
+    await current.locator('.mobile-appearance-dark').waitFor()
+    await current.getByRole('button', { name: '青松绿', pressed: true }).waitFor()
+    await page.emulateMedia({ colorScheme: 'light' })
+    await current.locator('.mobile-appearance-light').waitFor()
+    await page.emulateMedia({ forcedColors: 'active' })
+    await page.goto('about:blank')
+    await page.goto(base + '#/pages/equipment/index')
+    await page.getByRole('searchbox').focus()
+    await page.keyboard.press('Tab')
+    assert.ok(await page.locator('.mobile-search__submit').evaluate(node => node.matches(':focus-visible')))
+    assert.ok(await page.locator('.mobile-search').evaluate(node => {
+      const s = getComputedStyle(node)
+      return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2
+    }), 'Search must keep a visible keyboard focus ring in forced colors')
+    await capture(page, 'search-forced-colors-focus')
+    console.log('PASS: 5 tabs, 15 home/workbench/account links, 3 theme colors, account light/dark/auto writes, reload and system change')
+  } finally { await page.close() }
+}
+
 async function auditInteractions() {
   const page = await browser.newPage({ viewport: { width: 393, height: 852 }, hasTouch: true })
   const state = { empty: false, failure: false }
@@ -178,7 +251,18 @@ async function auditInteractions() {
   await installFixtures(page, state)
   await page.goto(`${base}#/pages/login/index`)
   await page.getByText('登录', { exact: true }).click()
-  await page.getByText('请输入手机号或邮箱', { exact: true }).waitFor()
+  await page.locator('#mobile-login-account-error').getByText('请输入手机号或邮箱', { exact: true }).waitFor()
+  await page.getByRole('button', { name: '忘记密码？' }).click()
+  const help = page.getByRole('dialog', { name: '账号帮助' })
+  await help.getByText(/联系管理员重置密码/).waitFor()
+  await help.getByRole('button', { name: '知道了' }).click()
+  await help.waitFor({ state: 'hidden' })
+  await page.locator('input').first().fill('test')
+  await page.getByRole('button', { name: '清除账号' }).click()
+  await page.waitForFunction(() => document.querySelector('#mobile-login-account input')?.value === '')
+  await page.getByRole('button', { name: '显示密码' }).click()
+  await page.getByRole('button', { name: '隐藏密码' }).click()
+  await page.getByRole('button', { name: '显示密码' }).waitFor()
   const loginRequests = []
   page.on('request', request => { if (/functions\/v1\/check_user_status|auth\/v1\/token/.test(request.url())) loginRequests.push(request.url()) })
   await page.locator('input').nth(0).fill('audit@example.com')
@@ -629,6 +713,9 @@ async function auditInteractions() {
 }
 
 try {
-  if (process.env.SMIS_AUDIT_FLOW !== 'schedule') await auditInteractions()
+  if (process.env.SMIS_AUDIT_FLOW !== 'schedule') {
+    await auditDirectoryAndAppearance()
+    await auditInteractions()
+  }
   await auditScheduleDay()
 } finally { await browser.close() }

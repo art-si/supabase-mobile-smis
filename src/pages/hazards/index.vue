@@ -38,7 +38,7 @@ const status = ref<HazardStatus | ''>('')
 const rows = ref<HazardRecord[]>([])
 const offset = ref(0)
 const total = ref(0)
-const overview = ref<HazardOverview>({ total: 0, pendingApproval: 0, rectifying: 0, pendingAcceptance: 0, completed: 0, closed: 0 })
+const overview = ref<HazardOverview>()
 const tabs: Array<{ value: HazardStatus | ''; label: string }> = [
   { value: '', label: '全部' },
   { value: 'pending_approval', label: '待核准' },
@@ -79,12 +79,21 @@ async function load(reset = true) {
   }
 }
 
+function clearResults() {
+  overview.value = undefined
+  rows.value = []
+  offset.value = 0
+  total.value = 0
+}
+
 function search() {
+  if (searchTerm.value !== keyword.value.trim()) clearResults()
   searchTerm.value = keyword.value.trim()
   void load(true)
 }
 
 function select(value: HazardStatus | '') {
+  if (status.value !== value) clearResults()
   status.value = value
   void load(true)
 }
@@ -100,12 +109,12 @@ onBeforeUnmount(requests.invalidate)
 <template>
 <wd-config-provider :theme="themeName">
   <MobileWorkspace container-class="page-shell">
-    <MobileTopBar capsule="always" title="隐患治理" eyebrow="HAZARD CLOSURE" subtitle="从上报到验收，全程可追溯" show-back />
-    <view class="page-body hazard-body">
+    <MobileTopBar capsule="always" title="隐患治理" show-back />
+    <view class="page-body hazard-body" role="main">
       <MobileLoadError v-if="loadError && !failedMore" :message="loadError" @retry="load()" />
-      <MobileMetricGrid :items="[{ label: '全部隐患', value: overview.total }, { label: '整改中', value: overview.rectifying }, { label: '待验收', value: overview.pendingAcceptance, tone: 'warning' }]" />
+      <MobileMetricGrid :items="[{ label: '全部隐患', value: overview?.total ?? '—' }, { label: '整改中', value: overview?.rectifying ?? '—' }, { label: '待验收', value: overview?.pendingAcceptance ?? '—', tone: 'warning' }]" />
 
-      <view class="hazard-tools surface-card">
+      <view class="hazard-tools">
         <MobileSearch v-model="keyword" name="hazard-keyword" label="搜索隐患" placeholder="输入隐患编号" action-label="查询" compact-action @submit="search" @clear="search" />
         <MobileSegmented label="筛选隐患状态" :model-value="status" :options="tabs" @update:model-value="select" />
       </view>
@@ -151,17 +160,17 @@ onBeforeUnmount(requests.invalidate)
 </template>
 
 <style scoped lang="scss">
-.hazard-tools { margin-top: 20rpx; padding: 10rpx; display: flex; flex-direction: column; gap: 8rpx; overflow: hidden; }
-.loading { min-height: 280rpx; display: flex; align-items: center; justify-content: center; font-size: clamp(13px, 20rpx, 14px); }
-.hazard-list { margin-top: 20rpx; display: flex; flex-direction: column; gap: 16rpx; }
-.hazard { width: 100%; min-width: 0; margin: 0; padding: 24rpx; text-align: left; overflow: hidden; }
-.hazard__identity { display: flex; align-items: center; gap: 14rpx; }
-.hazard__level { width: 58rpx; height: 58rpx; flex: 0 0 58rpx; border-radius: 17rpx; color: var(--smis-warning); background: #fff1df; font-size: clamp(14px, 25rpx, 15px); font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.hazard-tools { margin-top: var(--mobile-space-3); display: flex; flex-direction: column; gap: var(--mobile-space-2); }
+.loading { min-height: 280rpx; display: flex; align-items: center; justify-content: center; font-size: var(--mobile-type-label); }
+.hazard-list { margin-top: var(--mobile-space-3); display: flex; flex-direction: column; gap: var(--mobile-space-2); }
+.hazard { width: 100%; min-width: 0; margin: 0; padding: var(--mobile-space-3); text-align: left; overflow: hidden; }
+.hazard__identity { display: flex; align-items: center; gap: var(--mobile-space-2); }
+.hazard__level { width: 58rpx; height: 58rpx; flex: 0 0 58rpx; border-radius: var(--mobile-control-radius); color: var(--smis-orange-strong); background: var(--smis-orange-soft); font-size: var(--mobile-type-name); font-weight: var(--mobile-font-bold); display: flex; align-items: center; justify-content: center; }
 .hazard__identity > view:nth-child(2) { min-width: 0; flex: 1; display: flex; flex-direction: column; overflow-wrap: anywhere; }
-.hazard__identity text { font-size: max(13px, .8125rem); font-weight: 700; }
-.hazard__head .small { margin-top: 4rpx; color: var(--smis-text-muted); font-size: clamp(13px, 17rpx, 14px); font-weight: 500; }
-.hazard__desc { margin-top: 17rpx; font-size: clamp(14px, 26rpx, 15px); line-height: 1.5; font-weight: 700; overflow-wrap: anywhere; }
-.hazard__place { margin-top: 14rpx; color: var(--smis-text-secondary); font-size: clamp(13px, 20rpx, 14px); display: flex; }
-.hazard__foot { margin-top: 18rpx; padding-top: 15rpx; border-top: 1rpx solid var(--smis-line); color: var(--smis-text-muted); font-size: clamp(13px, 18rpx, 14px); display: flex; align-items: center; gap: 10rpx; }
-.hazard__people { min-width: 0; flex: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; overflow-wrap: anywhere; }
+.hazard__identity text { font-size: var(--mobile-type-label); font-weight: var(--mobile-font-bold); }
+.hazard__head .small { margin-top: 4rpx; color: var(--smis-muted); font-size: var(--mobile-type-label); font-weight: 500; }
+.hazard__desc { margin-top: var(--mobile-space-2); font-size: var(--mobile-type-name); line-height: 1.5; font-weight: var(--mobile-font-bold); overflow-wrap: anywhere; }
+.hazard__place { margin-top: var(--mobile-space-2); color: var(--smis-text-secondary); font-size: var(--mobile-type-label); display: flex; }
+.hazard__foot { margin-top: var(--mobile-space-2); padding-top: var(--mobile-space-2); border-top: var(--mobile-hairline) solid var(--smis-line); color: var(--smis-muted); font-size: var(--mobile-type-label); display: flex; align-items: center; gap: var(--mobile-space-1); }
+.hazard__people { min-width: 0; flex: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--mobile-space-1) var(--mobile-space-2); overflow-wrap: anywhere; }
 </style>

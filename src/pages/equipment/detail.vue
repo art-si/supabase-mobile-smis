@@ -26,6 +26,7 @@ const item = ref<Equipment | null>(null)
 const currentId = ref('')
 const loadError = ref('')
 const loading = ref(true)
+const photoFailed = ref(false)
 const nameplateFailed = ref(false)
 
 const equipmentKindLabel = computed(() => dictionary.labelAny(
@@ -39,6 +40,7 @@ async function load(id: string) {
   currentId.value = id
   if (!(await auth.ensureValidSession())) return
   loading.value = true
+  photoFailed.value = false
   nameplateFailed.value = false
   loadError.value = ''
   try {
@@ -72,7 +74,7 @@ onLoad((query) => load(String(query?.id || '')))
 
       <template v-else-if="item">
         <view class="identity surface-card">
-          <image v-if="item.photoUrl" :src="item.photoUrl" mode="aspectFill" />
+          <image v-if="item.photoUrl && !photoFailed" :src="item.photoUrl" :alt="item.equipmentName || '设备照片'" mode="aspectFill" @error="photoFailed = true" />
           <view v-else class="identity__fallback mobile-icon-box"><MobileIcon name="equipment" size="52rpx" /></view>
           <view class="identity__copy">
             <view class="identity__tags">
@@ -157,42 +159,42 @@ onLoad((query) => load(String(query?.id || '')))
 <style scoped lang="scss">
 @use '@mobile-core/styles/form.scss' as form;
 
-.loading { min-height: 320rpx; color: var(--smis-text-muted); display: flex; align-items: center; justify-content: center; }
-.identity { padding: 26rpx; display: flex; flex-wrap: wrap; align-items: center; gap: 22rpx; }
+.loading { min-height: 320rpx; color: var(--smis-muted); display: flex; align-items: center; justify-content: center; }
+.identity { padding: var(--mobile-space-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--mobile-space-3); }
 .identity > image,
-.identity__fallback { width: 112rpx; height: 112rpx; border-radius: 22rpx; background: #e9f1f6; }
+.identity__fallback { width: 112rpx; height: 112rpx; border-radius: var(--mobile-control-radius); background: var(--mobile-workspace-accent-surface); }
 .identity > image { flex: none; }
 .identity__fallback { color: var(--smis-primary); }
-.identity__copy { min-width: 0; flex: 1 1 max(160px, 10rem); display: flex; flex-direction: column; justify-content: center; }
-.identity__tags { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx; }
-.identity__name { margin-top: 12rpx; color: var(--smis-text); font-size: max(17px, 1.0625rem); font-weight: 700; line-height: 1.4; }
-.identity__meta { margin-top: 7rpx; color: var(--smis-text-muted); font-size: max(13px, .8125rem); line-height: 1.5; }
-.fact-card { margin-top: 18rpx; padding: 26rpx; }
-.card-title { display: block; color: var(--smis-text); font-size: max(15px, .9375rem); font-weight: 700; line-height: 1.4; }
-.facts { margin-top: 16px; @include form.field-grid($min-width: 128px, $gap: 16px); }
+.identity__copy { min-width: 0; overflow-wrap: anywhere; flex: 1 1 max(160px, 10rem); display: flex; flex-direction: column; justify-content: center; }
+.identity__tags { display: flex; align-items: center; flex-wrap: wrap; gap: var(--mobile-space-1); }
+.identity__name { margin-top: var(--mobile-space-2); color: var(--smis-text); font-size: var(--mobile-type-subtitle); font-weight: var(--mobile-font-bold); line-height: 1.4; }
+.identity__meta { margin-top: var(--mobile-space-1); color: var(--smis-muted); font-size: var(--mobile-type-label); line-height: 1.5; }
+.fact-card { margin-top: var(--mobile-space-2); padding: var(--mobile-space-3); }
+.card-title { display: block; color: var(--smis-text); font-size: var(--mobile-type-action); font-weight: var(--mobile-font-bold); line-height: 1.4; }
+.facts { margin-top: var(--mobile-space-4); @include form.field-grid($min-width: 128px, $gap: 16px); }
 .facts > view { min-width: 0; display: flex; flex-direction: column; }
 .facts text,
 .location-panel text,
-.responsibility-item text { color: var(--smis-text-muted); font-size: max(13px, .8125rem); line-height: 1.5; }
+.responsibility-item text { color: var(--smis-muted); font-size: var(--mobile-type-label); line-height: 1.5; }
 .facts .strong,
 .location-panel .strong,
-.responsibility-item .strong { margin-top: 7rpx; color: var(--smis-text); font-size: max(14px, .875rem); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.responsibility-item .strong { margin-top: var(--mobile-space-1); color: var(--smis-text); font-size: var(--mobile-type-name); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
 .responsibility-card { overflow: hidden; }
-.location-panel { margin-top: 20rpx; padding: 22rpx; border: 1rpx solid var(--smis-control-border); border-radius: 18rpx; background: var(--smis-control-bg); display: flex; align-items: center; gap: 16rpx; }
+.location-panel { margin-top: var(--mobile-space-3); padding: var(--mobile-space-3); border: var(--mobile-hairline) solid var(--mobile-workspace-line); border-radius: var(--mobile-control-radius); background: var(--smis-surface-muted); display: flex; align-items: center; gap: var(--mobile-space-2); }
 .location-panel > view:last-child,
 .responsibility-item > view:last-child { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .detail-location { margin-top: 5rpx; }
-.responsibility-grid { margin-top: 12px; @include form.field-grid($min-width: 128px); }
-.responsibility-item { min-width: 0; padding: 20rpx; border: 0; background: var(--smis-panel); border-radius: 18rpx; display: flex; align-items: center; gap: 14rpx; }
-.info-icon { width: 54rpx; height: 54rpx; border-radius: 16rpx; color: var(--smis-primary); background: var(--smis-primary-soft); }
-.inspection-summary { margin-top: 18rpx; }
-.inspection-summary > .card-title { padding: 16px; }
-.nameplate-card { margin-top: 18rpx; padding: 26rpx; overflow: hidden; }
-.nameplate-card__head { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; color: var(--smis-primary); }
+.responsibility-grid { margin-top: var(--mobile-space-3); @include form.field-grid($min-width: 128px); }
+.responsibility-item { min-width: 0; padding: var(--mobile-space-3); border: 0; background: var(--smis-surface-muted); border-radius: var(--mobile-control-radius); display: flex; align-items: center; gap: var(--mobile-space-2); }
+.info-icon { width: 54rpx; height: 54rpx; border-radius: var(--mobile-control-radius); color: var(--smis-primary); background: var(--mobile-workspace-accent-surface); }
+.inspection-summary { margin-top: var(--mobile-space-2); }
+.inspection-summary > .card-title { padding: var(--mobile-space-4); }
+.nameplate-card { margin-top: var(--mobile-space-2); padding: var(--mobile-space-3); overflow: hidden; }
+.nameplate-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--mobile-space-2); color: var(--smis-primary); }
 .nameplate-card__head > view { min-width: 0; display: flex; flex-direction: column; }
 .nameplate-card__head .card-title { margin: 0; }
-.nameplate-card__head text:last-child { margin-top: 5rpx; color: var(--smis-text-muted); font-size: max(13px, .8125rem); line-height: 1.5; }
-.nameplate.mobile-action { width: 100%; height: 360rpx; margin-top: 20rpx; border-radius: 18rpx; background: var(--smis-control-bg); display: block; overflow: hidden; }
+.nameplate-card__head text:last-child { margin-top: 5rpx; color: var(--smis-muted); font-size: var(--mobile-type-label); line-height: 1.5; }
+.nameplate.mobile-action { width: 100%; height: 360rpx; margin-top: var(--mobile-space-3); border-radius: var(--mobile-control-radius); background: var(--smis-surface-muted); display: block; overflow: hidden; }
 .nameplate__image { display: block; width: 100%; height: 100%; }
 
 </style>

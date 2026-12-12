@@ -13,6 +13,7 @@ useBusinessAppearance(() => appearanceAuth.session, SUPABASE_URL, SUPABASE_KEY)
 
 <style lang="scss">
 @use '@mobile-core/styles/business-appearance.scss' as appearance;
+@use '@mobile-core/styles/workbench-directory.scss' as directory;
 @use '@mobile-core/styles/global.scss' as mobile;
 @use '@mobile-core/styles/grouped-list.scss' as grouped;
 @use '@mobile-core/styles/workspace.scss' as workspace;
@@ -38,10 +39,6 @@ page {
 
 @include control-reset.apply('smis');
 
-@include appearance.apply('smis');
-
-.page-shell.mobile-appearance-light {
-  --mobile-directory-segment-track: var(--smis-surface);
-  --mobile-directory-active-fill: var(--smis-primary-soft);
-}
+@include appearance.apply('smis', '.page-shell');
+@include directory.apply('.smis-workbench');
 </style>

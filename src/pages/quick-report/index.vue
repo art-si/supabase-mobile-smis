@@ -150,7 +150,7 @@ onShow(load)
     'page-shell page-shell--tabbed mobile-workspace--sticky-dock report-page',
     showSubmitDock ? 'mobile-workspace--sticky-tabbed-dock' : ''
   ]">
-    <MobileTopBar capsule="always" title="现场随手拍" subtitle="记录隐患并跟进处理" show-back />
+    <MobileTopBar capsule="always" title="现场随手拍" show-back />
 
     <view class="page-body report-body" :class="{ 'report-body--with-dock': showSubmitDock }" role="main">
       <MobileLoadError v-if="loadError" :message="loadError" @retry="load()" />
@@ -170,7 +170,7 @@ onShow(load)
 
       <template v-else-if="!loadError">
         <view class="reporter surface-card">
-          <view class="reporter__avatar">{{ (profileStore.profile?.employeeName || '安').slice(-1) }}</view>
+          <view class="reporter__avatar">{{ (profileStore.profile?.employeeName || '安').slice(0, 1) }}</view>
           <view class="reporter__copy">
             <text>{{ profileStore.profile?.employeeName || '当前登录用户' }}</text>
             <text class="small">{{ profileStore.profile?.organizationName || '请先选择所属组织' }}</text>
@@ -180,7 +180,7 @@ onShow(load)
           </view>
         </view>
 
-        <SmisFormSection title="隐患位置" description="选择业务归属，并记录可复核的现场位置" icon="location">
+        <SmisFormSection title="隐患位置" icon="location">
           <view class="form-stack">
             <view id="report-focus-hazardOrganizationId">
               <MobileField field="report-hazardOrganizationId" label="所属组织" :error="fieldError('hazardOrganizationId')" required>
@@ -212,7 +212,7 @@ onShow(load)
           </view>
         </SmisFormSection>
 
-        <SmisFormSection title="隐患情况" description="描述问题、风险后果与建议措施" icon="risk">
+        <SmisFormSection title="隐患情况" icon="risk">
           <view class="form-stack">
             <view id="report-focus-hazardLevel">
               <MobileField field="report-hazardLevel" label="隐患等级" :error="fieldError('hazardLevel')" required>
@@ -274,19 +274,19 @@ onShow(load)
 </template>
 
 <style scoped lang="scss">
-.page-shell--tabbed .report-body--with-dock { padding-bottom: 24px; }
-.receipt-actions { display: grid; min-width: 0; justify-items: center; gap: 16px; }
-.receipt-reference { color: var(--smis-text-strong); font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.loading { min-height: 340rpx; display: flex; align-items: center; justify-content: center; gap: 14rpx; color: var(--smis-text-secondary); }
-.reporter { margin-bottom: 18rpx; padding: 22rpx; display: flex; align-items: center; gap: 16rpx; }
-.reporter__avatar { width: 66rpx; height: 66rpx; flex: 0 0 66rpx; border-radius: 20rpx; background: var(--smis-primary-soft); color: var(--smis-primary); font-size: clamp(14px, 27rpx, 15px); font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.page-shell--tabbed .report-body--with-dock { padding-bottom: var(--mobile-space-6); }
+.receipt-actions { display: grid; min-width: 0; justify-items: center; gap: var(--mobile-space-4); }
+.receipt-reference { color: var(--smis-text-strong); font-size: var(--mobile-type-name); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.loading { min-height: 340rpx; display: flex; align-items: center; justify-content: center; gap: var(--mobile-space-2); color: var(--smis-text-secondary); }
+.reporter { margin-bottom: var(--mobile-space-2); padding: var(--mobile-space-3); display: flex; align-items: center; gap: var(--mobile-space-2); }
+.reporter__avatar { width: 66rpx; height: 66rpx; flex: 0 0 66rpx; border-radius: var(--mobile-control-radius); background: var(--mobile-workspace-accent-surface); color: var(--smis-primary); font-size: var(--mobile-type-name); font-weight: var(--mobile-font-bold); display: flex; align-items: center; justify-content: center; }
 .reporter__copy { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.reporter__copy > text { overflow: hidden; overflow-wrap: anywhere; line-height: 1.5; font-size: clamp(14px, 25rpx, 15px); font-weight: 700; }
-.reporter__copy .small { margin-top: 4rpx; color: var(--smis-text-muted); font-size: clamp(13px, 20rpx, 14px); font-weight: 500; }
-.reporter__verified { --mobile-inline-pair-gap: 4px; min-height: 48rpx; padding: 2px 14rpx; border-radius: 999rpx; background: #e4f2eb; color: var(--smis-success); font-size: clamp(13px, 18rpx, 14px); font-weight: 700; }
-.form-stack { display: flex; flex-direction: column; gap: 14px; }
-.option-warning { --mobile-inline-pair-gap: 6px; padding: 16rpx; border-radius: 14rpx; background: #fff7e8; color: #9a6611; font-size: clamp(13px, 20rpx, 14px); }
-.report-evidence { margin-top: 18rpx; }
-.submit-note { margin: 20rpx 4rpx 0; color: var(--smis-text-secondary); font-size: clamp(13px, 19rpx, 14px); }
-.submit-note .i { width: 6px; height: 6px; border-radius: 50%; background: var(--smis-safety); }
+.reporter__copy > text { overflow: hidden; overflow-wrap: anywhere; line-height: 1.5; font-size: var(--mobile-type-name); font-weight: var(--mobile-font-bold); }
+.reporter__copy .small { margin-top: 4rpx; color: var(--smis-muted); font-size: var(--mobile-type-label); font-weight: 500; }
+.reporter__verified { --mobile-inline-pair-gap: var(--mobile-space-1); min-height: 48rpx; padding: 2px var(--mobile-space-2); border-radius: 999px; background: var(--smis-green-soft); color: var(--smis-green-strong); font-size: var(--mobile-type-label); font-weight: var(--mobile-font-bold); }
+.form-stack { display: flex; flex-direction: column; gap: var(--mobile-space-4); }
+.option-warning { --mobile-inline-pair-gap: var(--mobile-space-2); padding: var(--mobile-space-2); border-radius: var(--mobile-control-radius); background: var(--smis-orange-soft); color: var(--smis-orange-strong); font-size: var(--mobile-type-label); }
+.report-evidence { margin-top: var(--mobile-space-2); }
+.submit-note { margin: var(--mobile-space-3) 4rpx 0; color: var(--smis-text-secondary); font-size: var(--mobile-type-label); }
+.submit-note .i { width: 6px; height: 6px; border-radius: 50%; background: var(--smis-orange-strong); }
 </style>

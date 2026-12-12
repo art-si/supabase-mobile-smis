@@ -1,27 +1,23 @@
 @mixin apply() {
-  // Business additions to the shared driver design system.
-  :root,
-  page,
-  .wd-root-portal {
-    --smis-text-muted: var(--smis-muted);
-    --smis-safety: #f59e0b;
-    --smis-warning: var(--smis-orange);
-    --smis-danger: var(--smis-red);
-    --smis-success: var(--smis-green);
-    --smis-info: var(--smis-text-secondary);
-    --smis-line-soft: rgba(220, 227, 238, 0.72);
-    --smis-control-bg: var(--smis-panel);
-    --smis-control-border: var(--smis-line);
-    --smis-radius: var(--smis-radius-lg);
-    --smis-shadow-card: var(--smis-shadow-sm);
-    --smis-shadow: var(--smis-shadow-sm);
+  .page-shell.mobile-workspace {
+    --mobile-workspace-inset: var(--mobile-space-4);
+    --mobile-workspace-card-padding: var(--mobile-space-4);
+    --mobile-header-padding: calc(var(--mobile-space-4) + var(--mobile-safe-top))
+      max(var(--mobile-workspace-inset), var(--mobile-safe-right)) var(--mobile-space-2)
+      max(var(--mobile-workspace-inset), var(--mobile-safe-left));
+    color: var(--mobile-workspace-ink);
+  }
+
+  // The compact search label sits on the accent fill, which is light in dark mode.
+  .page-shell.mobile-workspace .mobile-search__submit--compact .mobile-search__action-label--compact {
+    color: var(--mobile-workspace-on-accent);
   }
 
   .page-body {
     width: 100%;
     min-width: 0;
-    padding: 16px max(var(--mobile-workspace-inset), var(--mobile-safe-right))
-      calc(24px + var(--mobile-safe-bottom))
+    padding: var(--mobile-space-2) max(var(--mobile-workspace-inset), var(--mobile-safe-right))
+      calc(var(--mobile-space-6) + var(--mobile-safe-bottom))
       max(var(--mobile-workspace-inset), var(--mobile-safe-left));
   }
 
@@ -34,39 +30,18 @@
     position: relative;
     min-width: 0;
     overflow: hidden;
-    background: var(--mobile-workspace-surface, var(--smis-surface));
-    border: 1px solid var(--mobile-workspace-line, var(--smis-line-subtle));
-    border-radius: var(--mobile-workspace-card-radius, 20px);
+    background: var(--mobile-workspace-surface);
+    border: var(--mobile-hairline) solid var(--mobile-workspace-line);
+    border-radius: var(--mobile-workspace-card-radius);
     box-shadow: none;
   }
 
   .section-title {
     color: var(--smis-text);
-    font-size: clamp(15px, 30rpx, 17px);
-    font-weight: 700;
+    font-size: var(--mobile-type-action);
+    font-weight: var(--mobile-font-bold);
     line-height: 1.25;
-    letter-spacing: -0.3rpx;
-  }
-
-  .section-subtitle {
-    margin-top: 8rpx;
-    color: var(--smis-text-secondary);
-    font-size: 13px;
-    line-height: 1.5;
-  }
-
-  .section-eyebrow {
-    display: block;
-    margin-bottom: 8rpx;
-    color: var(--smis-primary);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 2rpx;
-  }
-
-  .tap-target {
-    min-width: max(88rpx, 44px);
-    min-height: max(88rpx, 44px);
+    overflow-wrap: anywhere;
   }
 
   .line-clamp-2 {
@@ -78,59 +53,23 @@
 
   .smis-inline-error {
     display: block;
-    margin-top: 8px;
+    margin-top: var(--mobile-space-2);
     color: var(--smis-red-strong);
-    font-size: 13px;
+    font-size: var(--mobile-type-label);
     line-height: 1.45;
     overflow-wrap: anywhere;
   }
 
-  .pressable {
-    transition:
-      transform 160ms ease,
-      box-shadow 160ms ease,
-      opacity 160ms ease;
-  }
-
-  .pressable:active {
-    opacity: 0.88;
-    transform: scale(0.985);
-  }
-
-  .surface-card,
-  button.card {
-    transition:
-      transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
-      box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1),
-      opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-
-  button.surface-card:active,
-  button.card:active {
-    transform: scale(0.985);
-    box-shadow: 0 5rpx 16rpx rgba(35, 45, 77, 0.07);
-  }
-
   // Wot v2 slot contents need a shared row layout for business icon actions.
-  .wd-button__text { display: flex; align-items: center; justify-content: center; gap: 10rpx; min-width: 0; line-height: 1.2; }
-  .page-shell .result-button,
-  .page-shell .location-field__button { min-height: var(--smis-control-height) !important; height: var(--smis-control-height) !important; }
-
+  .wd-button__text { display: flex; align-items: center; justify-content: center; gap: var(--mobile-space-1); min-width: 0; line-height: 1.2; }
   .page-shell .identity > view,
   .page-shell .facts > view,
-  .page-shell .profile-card__copy,
   .page-shell .shift__copy { min-width: 0; overflow-wrap: anywhere; }
-  .page-shell .profile-card__copy text { overflow-wrap: anywhere; }
   .page-shell .shift { min-width: 0; }
-  .page-shell .shift__type { flex: none; }
 
   /* #ifdef H5 */
   uni-button { font-family: inherit; line-height: 1.2; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .page uni-button::after, .page-shell uni-button::after { border: 0; }
   uni-button:focus-visible { outline: 2px solid var(--smis-primary); outline-offset: 2px; }
   /* #endif */
-
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    .action-bar { background: #fff !important; backdrop-filter: none !important; }
-  }
 }

@@ -25,12 +25,12 @@ withDefaults(defineProps<{
 </template>
 
 <style scoped lang="scss">
-.form-section { padding: 26rpx; overflow: visible; }
-.form-section + .form-section { margin-top: 18rpx; }
-.form-section__head { display: flex; align-items: center; gap: 16rpx; }
-.form-section__icon { width: 58rpx; height: 58rpx; border-radius: 18rpx; color: var(--smis-primary); background: var(--smis-primary-soft); }
+.form-section { padding: var(--mobile-space-3); overflow: visible; }
+.form-section + .form-section { margin-top: var(--mobile-space-2); }
+.form-section__head { display: flex; align-items: center; gap: var(--mobile-space-2); }
+.form-section__icon { width: 58rpx; height: 58rpx; border-radius: var(--mobile-control-radius); color: var(--smis-primary); background: var(--mobile-workspace-accent-surface); }
 .form-section__copy { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.form-section__title { color: var(--smis-text); font-size: clamp(15px, 28rpx, 17px); font-weight: 700; line-height: 1.4; }
-.form-section__description { margin-top: 5rpx; color: var(--smis-text-muted); font-size: clamp(13px, 20rpx, 14px); line-height: 1.45; }
-.form-section__body { margin-top: 24rpx; padding-top: 24rpx; border-top: 1rpx solid var(--smis-line); }
+.form-section__title { color: var(--smis-text); font-size: var(--mobile-type-action); font-weight: var(--mobile-font-bold); line-height: 1.4; }
+.form-section__description { margin-top: 5rpx; color: var(--smis-muted); font-size: var(--mobile-type-label); line-height: 1.45; }
+.form-section__body { margin-top: var(--mobile-space-3); padding-top: var(--mobile-space-3); border-top: var(--mobile-hairline) solid var(--smis-line); }
 </style>

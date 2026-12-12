@@ -8,7 +8,7 @@ import MobileEmptyState from '@mobile-core/components/MobileEmptyState.vue'
 import MobileIcon from '@mobile-core/components/MobileIcon.vue'
 import MobileInlineLabel from '@mobile-core/components/MobileInlineLabel.vue'
 import MobileLoadError from '@mobile-core/components/MobileLoadError.vue'
-import MobileLoadingStatus from '@mobile-core/components/MobileLoadingStatus.vue'
+import MobileSkeleton from '@mobile-core/components/MobileSkeleton.vue'
 import MobileMetricGrid from '@mobile-core/components/MobileMetricGrid.vue'
 import MobileSectionHeading from '@mobile-core/components/MobileSectionHeading.vue'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
@@ -39,11 +39,11 @@ const pendingTotal = computed(() => dashboard.value.risk.notStarted + dashboard.
 const closureRate = computed(() => dashboard.value.hazard.total ? Math.round(((dashboard.value.hazard.completed + dashboard.value.hazard.closed) / dashboard.value.hazard.total) * 100) : 0)
 const metrics = computed(() => [
   { label: '待处理任务', value: loaded.value ? pendingTotal.value : '—' },
-  { label: '隐患闭环率', value: loaded.value ? closureRate.value : '—', unit: loaded.value ? '%' : undefined },
+  { label: '隐患闭环率', value: loaded.value && dashboard.value.hazard.total ? closureRate.value : '—', unit: loaded.value && dashboard.value.hazard.total ? '%' : undefined },
   { label: '设备在用', value: loaded.value ? dashboard.value.equipment.inUse : '—' }
 ])
 const modules = computed(() => [
-  { title: '风险管控', icon: 'risk', detail: loaded.value ? `${dashboard.value.risk.overdue} 项逾期` : '查看风险巡查', url: '/pages/risk/index' },
+  { title: '风险巡查', icon: 'risk', detail: loaded.value ? `${dashboard.value.risk.overdue} 项逾期` : '查看风险巡查', url: '/pages/risk/index' },
   { title: '隐患排查', icon: 'inspection', detail: loaded.value ? `${dashboard.value.inspection.inProgress} 项执行中` : '查看排查任务', url: '/pages/inspection/index' },
   { title: '隐患治理', icon: 'hazard', detail: loaded.value ? `${dashboard.value.hazard.rectifying} 项整改中` : '查看整改与验收', url: '/pages/hazards/index' },
   { title: '设备台账', icon: 'equipment', detail: loaded.value ? `${dashboard.value.equipment.dueSoon} 台临近检验` : '查看设备与检验', url: '/pages/equipment/index' },
@@ -73,10 +73,10 @@ onShow(load)
 <template>
 <wd-config-provider :theme="themeName">
   <MobileWorkspace container-class="page-shell page-shell--tabbed">
-    <MobileTopBar capsule="always" title="安全工作台" :eyebrow="`${greeting}，${userName}`" subtitle="现场安全 · 巡查与隐患闭环" />
+    <MobileTopBar capsule="always" title="安全生产" :eyebrow="`${greeting}，${userName}`" />
     <view class="page-body home-body" role="main">
       <view class="home-report mobile-group">
-        <MobileSectionHeading title="现场隐患上报" description="拍照记录现场，提交后可跟进整改。" />
+        <MobileSectionHeading title="现场隐患上报" />
         <MobileAction class="smis-primary-action" @click="nav('/pages/quick-report/index')">
           <MobileInlineLabel icon="camera" label="随手拍上报" icon-size="18px" />
         </MobileAction>
@@ -100,7 +100,7 @@ onShow(load)
         </view>
         <view v-else-if="!error" class="mobile-group">
           <MobileEmptyState v-if="loaded && !loading" icon="check" title="当前没有待处理任务" description="保持巡检节奏，发现异常可随手拍上报。" />
-          <MobileLoadingStatus v-else class="home-loading" label="正在同步安全任务…" />
+          <MobileSkeleton v-else bare label="正在同步安全任务…" row="text" />
         </view>
       </view>
 
@@ -128,15 +128,13 @@ onShow(load)
 </template>
 
 <style scoped lang="scss">
-.home-body { display: grid; align-content: start; gap: 20px; }
-.home-section { display: grid; min-width: 0; gap: 8px; }
-.home-report { display: grid; gap: 12px; padding: var(--mobile-workspace-card-padding); }
+.home-body { display: grid; align-content: start; gap: var(--mobile-space-5); }
+.home-section { display: grid; min-width: 0; gap: var(--mobile-space-2); }
+.home-report { display: grid; gap: var(--mobile-space-3); padding: var(--mobile-workspace-card-padding); }
 .home-report .smis-primary-action { width: 100%; margin: 0; }
-.home-task__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.home-task__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mobile-space-1) var(--mobile-space-2); }
 .home-task__reference { flex: 1 1 100px; min-width: 0; }
 .home-task .mobile-row__label { text-wrap: pretty; }
 .home-task__reference,
 .home-task__time { font-variant-numeric: tabular-nums; }
-.home-module-list .mobile-row__icon { color: var(--smis-text-secondary); background: var(--smis-panel); }
-.home-loading { padding: 24px var(--mobile-workspace-card-padding); justify-content: center; }
 </style>

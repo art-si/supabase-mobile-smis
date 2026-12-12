@@ -3,6 +3,9 @@ import { isAbsolute, relative, resolve } from 'node:path'
 
 export async function installBuiltPages(page, base) {
   if (!process.env.SMIS_AUDIT_BUILD) return
+  // Isolate packaged builds, including the framework's automatic analytics beacon.
+  await page.route('**/*', route => route.abort())
+  await page.route('https://tongji-collector.dcloud.net.cn/WebTrack.gif*', route => route.fulfill({ status: 204 }))
   const root = resolve(process.env.SMIS_AUDIT_BUILD)
   const origin = new URL(base).origin
   await page.route(url => url.origin === origin, async route => {

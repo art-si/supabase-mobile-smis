@@ -14,10 +14,10 @@ import { useAuthStore } from '@/stores/auth'
 
 const { themeName } = usePageTheme()
 type AppItem = { title: string; subtitle: string; icon: MobileIconName; url?: string }
-type AppGroup = { title: string; items: AppItem[]; reference?: true }
+type AppGroup = { title: string; tiles?: true; items: AppItem[]; reference?: true }
 const query = ref('')
 const groups: AppGroup[] = [
-  { title: '现场作业', items: [
+  { title: '现场作业', tiles: true, items: [
     { title: '风险巡查', subtitle: '查看分派任务并记录结果', icon: 'risk', url: '/pages/risk/index' },
     { title: '隐患排查', subtitle: '逐项确认检查结果', icon: 'inspection', url: '/pages/inspection/index' },
     { title: '隐患治理', subtitle: '跟进整改与验收', icon: 'hazard', url: '/pages/hazards/index' },
@@ -43,13 +43,20 @@ onShow(() => useAuthStore().ensureValidSession())
 </script>
 <template>
 <wd-config-provider :theme="themeName">
-  <MobileWorkspace container-class="page-shell page-shell--tabbed">
-    <MobileTopBar capsule="always" title="安全工作台" subtitle="现场任务、设备与排班" />
+  <MobileWorkspace container-class="page-shell page-shell--tabbed smis-workbench">
+    <MobileTopBar capsule="always" title="安全工作台" />
     <view class="page-body workbench-body" role="main">
-      <MobileSearch v-model="query" name="app-keyword" label="搜索应用" placeholder="搜索应用名称或用途…" action-label="" />
+      <MobileSearch v-model="query" name="app-keyword" label="搜索应用" placeholder="搜索应用名称或用途" live />
       <view v-for="group in filteredGroups" :key="group.title" class="workbench-group">
         <text class="mobile-group-title" :class="{ 'mobile-group-title--reference': group.reference }" role="heading" aria-level="2">{{ group.title }}</text>
-        <view class="mobile-group" :class="{ 'mobile-group--reference': group.reference }">
+        <view v-if="group.tiles" class="tiles" role="group" :aria-label="group.title">
+          <MobileAction v-for="item in group.items" :key="item.title" class="tile" wrap
+            :aria-label="item.title + '，' + item.subtitle" @click="item.url && open(item.url)">
+            <view class="tile-icon" aria-hidden="true"><MobileIcon :name="item.icon" size="var(--mobile-control-icon-size)" /></view>
+            <text class="tile-label">{{ item.title }}</text>
+          </MobileAction>
+        </view>
+        <view v-else class="mobile-group" :class="{ 'mobile-group--reference': group.reference }">
           <template v-for="item in group.items" :key="item.title">
             <MobileAction v-if="item.url" class="mobile-row" @click="open(item.url)">
               <view class="mobile-row__icon"><MobileIcon :name="item.icon" size="18px" /></view>
@@ -70,7 +77,13 @@ onShow(() => useAuthStore().ensureValidSession())
 </wd-config-provider>
 </template>
 <style scoped lang="scss">
-.workbench-group { margin-top: 24px; }
-.workbench-group .mobile-row__label { font-size: max(15px, .9375rem); }
-.workbench-group .mobile-row__detail { font-size: max(13px, .8125rem); }
+.workbench-group { margin-top: var(--mobile-space-5); }
+.workbench-group .tiles { margin-top: 0; }
+.workbench-group .mobile-group--reference .mobile-row__icon { background-color: transparent; }
+@media (max-width: 22em) {
+  .workbench-group .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* #ifdef MP-WEIXIN */
+  .workbench-group .tiles .tile.mobile-action { width: 50%; }
+  /* #endif */
+}
 </style>

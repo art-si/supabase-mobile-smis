@@ -36,7 +36,7 @@ const total = ref(0)
 const loadError = ref('')
 const loading = ref(false)
 const loadingMore = ref(false)
-const overview = ref<EquipmentOverview>({ total: 0, inUse: 0, boilerCount: 0, dueSoon: 0 })
+const overview = ref<EquipmentOverview>()
 const requestKeyword = ref('')
 const failedMore = ref(false)
 const offset = ref(0)
@@ -92,13 +92,13 @@ onBeforeUnmount(requests.invalidate)
 <template>
 <wd-config-provider :theme="themeName">
   <MobileWorkspace container-class="page-shell">
-    <MobileTopBar capsule="always" title="设备台账" subtitle="状态、位置与检验周期" show-back />
+    <MobileTopBar capsule="always" title="设备台账" show-back />
     <view class="page-body ledger-body" role="main">
       <MobileSearch v-model="keyword" class="ledger-search" name="equipment-keyword" label="搜索设备" placeholder="设备编号、名称或型号…" action-label="查询" compact-action @submit="search" @clear="search" />
       <MobileLoadError v-if="loadError && !failedMore" :message="loadError" @retry="load(true, requestKeyword)" />
       <MobileLoadingStatus v-if="loading" block :label="differentSearch ? '正在查询设备…' : '正在读取设备档案…'" />
 
-      <MobileMetricGrid v-if="!differentSearch && (!loading || rows.length)" class="ledger-summary" :items="[
+      <MobileMetricGrid v-if="overview && !differentSearch" class="ledger-summary" :items="[
         { label: appliedKeyword ? '匹配设备' : '设备总数', value: appliedKeyword ? total : overview.total },
         { label: '在用', value: overview.inUse },
         { label: '临近检验', value: overview.dueSoon, tone: 'warning' }
@@ -133,22 +133,22 @@ onBeforeUnmount(requests.invalidate)
 </template>
 
 <style scoped lang="scss">
-.ledger-search { margin-bottom: 12px; }
+.ledger-search { margin-bottom: var(--mobile-space-3); }
 .ledger-summary { --mobile-metric-decoration: none; --mobile-metric-background: var(--smis-surface); }
-.equipment-list { margin-top: 20rpx; }
+.equipment-list { margin-top: var(--mobile-space-3); }
 .equipment-list,
-.equipment-list__items { display: flex; flex-direction: column; gap: 16rpx; }
-.equipment-result { color: var(--smis-muted); font-size: max(13px, .8125rem); overflow-wrap: anywhere; }
-.equipment.mobile-action { width: 100%; min-width: 0; margin: 0; padding: 12px; text-align: start; }
-.equipment__top { display: flex; align-items: center; gap: 16rpx; }
-.equipment__icon { width: 36px; height: 36px; border-radius: 10px; color: var(--smis-primary); background: var(--smis-primary-soft); }
+.equipment-list__items { display: flex; flex-direction: column; gap: var(--mobile-space-2); }
+.equipment-result { color: var(--smis-muted); font-size: var(--mobile-type-label); overflow-wrap: anywhere; }
+.equipment.mobile-action { width: 100%; min-width: 0; margin: 0; padding: var(--mobile-space-3); text-align: start; }
+.equipment__top { display: flex; align-items: center; gap: var(--mobile-space-2); }
+.equipment__icon { width: 36px; height: 36px; border-radius: var(--mobile-control-radius); color: var(--smis-primary); background: var(--mobile-workspace-accent-surface); }
 .equipment__copy { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.equipment__copy text { font-size: max(15px, .9375rem); font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
-.equipment__copy .small { margin-top: 4px; color: var(--smis-muted); font-size: max(13px, .8125rem); font-weight: 500; font-variant-numeric: tabular-nums; }
-.equipment__spec { margin: 18rpx 0 0; color: var(--smis-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 12rpx; font-size: max(13px, .8125rem); overflow-wrap: anywhere; }
+.equipment__copy text { font-size: var(--mobile-type-action); font-weight: var(--mobile-font-bold); line-height: 1.4; overflow-wrap: anywhere; }
+.equipment__copy .small { margin-top: var(--mobile-space-1); color: var(--smis-muted); font-size: var(--mobile-type-label); font-weight: 500; font-variant-numeric: tabular-nums; }
+.equipment__spec { margin: var(--mobile-space-2) 0 0; color: var(--smis-muted); display: flex; flex-wrap: wrap; align-items: center; gap: var(--mobile-space-2); font-size: var(--mobile-type-label); overflow-wrap: anywhere; }
 .equipment__spec text, .equipment__location text { min-width: 0; overflow-wrap: anywhere; }
 .equipment__spec .i { width: 1rpx; height: 22rpx; background: var(--smis-line); }
-.equipment__location { margin-top: 18rpx; padding: 14rpx 16rpx; border-radius: 14rpx; color: var(--smis-text-secondary); background: var(--smis-control-bg); display: flex; font-size: clamp(13px, 20rpx, 14px); }
-.equipment__foot { margin-top: 18rpx; padding-top: 16rpx; border-top: 1px solid var(--smis-line-subtle); color: var(--smis-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: max(13px, .8125rem); overflow-wrap: anywhere; }
-.special { padding: 4px 8px; border-radius: 999rpx; color: var(--smis-text-strong); background: var(--smis-orange-soft); font-weight: 650; }
+.equipment__location { margin-top: var(--mobile-space-2); padding: var(--mobile-space-2) var(--mobile-space-2); border-radius: var(--mobile-control-radius); color: var(--smis-text-secondary); background: var(--smis-surface-muted); display: flex; font-size: var(--mobile-type-label); }
+.equipment__foot { margin-top: var(--mobile-space-2); padding-top: var(--mobile-space-2); border-top: 1px solid var(--smis-line-subtle); color: var(--smis-muted); display: flex; flex-wrap: wrap; align-items: center; gap: var(--mobile-space-2); font-size: var(--mobile-type-label); overflow-wrap: anywhere; }
+.special { padding: var(--mobile-space-1) var(--mobile-space-2); border-radius: 999px; color: var(--smis-text-strong); background: var(--smis-orange-soft); font-weight: var(--mobile-font-semibold); }
 </style>
