@@ -40,5 +40,5 @@ page {
 @include control-reset.apply('smis');
 
 @include appearance.apply('smis', '.page-shell');
-@include directory.apply('.smis-workbench');
+@include directory.apply();
 </style>

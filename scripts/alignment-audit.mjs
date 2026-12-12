@@ -7,7 +7,7 @@ const base = process.env.SMIS_AUDIT_BASE || 'http://127.0.0.1:5173/'
 const output = resolve(process.env.SMIS_AUDIT_OUTPUT || 'artifacts/alignment-audit')
 const cases = [
   ['home/index', [['首页上报入口', '.home-report .mobile-inline-pair', '.mobile-icon', '.mobile-inline-pair__label'], ['首页快捷入口', '.home-module-list .mobile-row', '.mobile-row__icon', '.mobile-row__body'], ['优先处理', '.home-task', '.mobile-row__chevron', '.mobile-row__body']]],
-  ['workbench/index', [['工作台服务图标', '.mobile-row', '.mobile-row__icon', '.mobile-row__body'], ['服务搜索', '.mobile-search', '.mobile-search__icon', 'input']]],
+  ['workbench/index', [['分类标签', '.tab', '.tab-label', '.tab-inner'], ['服务搜索', '.mobile-search', '.mobile-search__icon', 'input']]],
   ['messages/index', [['消息图标', '.message', '.message__icon', '.message__copy'], ['消息箭头', '.message', ':scope > .mobile-icon', '.message__copy']]],
   ['equipment/index', [['设备卡片图标', '.equipment__top', '.equipment__icon', '.equipment__copy'], ['设备卡片箭头', '.equipment__top', ':scope > .mobile-icon', '.equipment__copy'], ['设备地点', '.equipment__location', '.mobile-icon', ':scope > uni-text', 'first']]],
   ['equipment/detail?id=audit-equipment', [['设备安装位置', '.location-panel', '.info-icon', ':scope > uni-view:last-child'], ['设备责任信息', '.responsibility-item', '.info-icon', ':scope > uni-view:last-child']]],

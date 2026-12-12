@@ -14,7 +14,9 @@ async function choosePhoto(page, photo = photoPng) {
   await (await chooser).setFiles(photo)
 }
 async function capture(page, name) {
-  if (flowOutput) await page.screenshot({ path: resolve(flowOutput, `${name}.png`) })
+  if (!flowOutput) return
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))))
+  await page.screenshot({ path: resolve(flowOutput, `${name}.png`), animations: 'disabled' })
 }
 async function assertFullWidthDock(page, selector) {
   const geometry = await page.locator(selector).evaluate(element => {
@@ -241,6 +243,112 @@ async function auditDirectoryAndAppearance() {
     }), 'Search must keep a visible keyboard focus ring in forced colors')
     await capture(page, 'search-forced-colors-focus')
     console.log('PASS: 5 tabs, 15 home/workbench/account links, 3 theme colors, account light/dark/auto writes, reload and system change')
+  } finally { await page.close() }
+}
+
+async function auditLiquidGlass() {
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, colorScheme: 'light' })
+  page.setDefaultTimeout(16000)
+  try {
+    await installBuiltPages(page, base)
+    await installFixtures(page)
+    const button = name => page.getByRole('button', { name, exact: true })
+    const open = async path => {
+      await page.goto('about:blank')
+      await page.goto(base + '#/pages/' + path + '/index')
+      await page.locator('.page-shell').waitFor()
+    }
+    const sheet = async (name, title, file, text) => {
+      await button(name).click()
+      const dialog = page.getByRole('dialog', { name: title, exact: true })
+      await dialog.getByText(text).first().waitFor()
+      await capture(page, file)
+      await dialog.getByRole('button', { name: '关闭' + title }).click()
+      await dialog.waitFor({ state: 'hidden' })
+    }
+    const emulation = await page.context().newCDPSession(page)
+    const measurements = []
+    for (const scheme of ['light', 'dark']) {
+      await emulation.send('Emulation.setEmulatedMedia', { features: [
+        { name: 'prefers-color-scheme', value: scheme },
+        { name: 'prefers-reduced-transparency', value: 'no-preference' },
+        { name: 'prefers-reduced-motion', value: 'no-preference' }
+      ] })
+      await open('login')
+      await page.locator('.page-shell.mobile-appearance-' + scheme).waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      await page.locator('.mobile-auth-mark__image').waitFor()
+      await capture(page, 'login-375-' + scheme)
+      const metrics = await page.evaluate(() => {
+        const measure = selector => {
+          const node = document.querySelector(selector)
+          const rect = node.getBoundingClientRect()
+          const css = getComputedStyle(node)
+          return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, size: css.fontSize, radius: css.borderRadius }
+        }
+        return { mark: measure('.mobile-auth-mark'), heading: measure('.login-wb-title'), field: measure('.login-wb-field'), submit: measure('.login-form__workbench-submit') }
+      })
+      assert.equal(metrics.mark.width, 48)
+      assert.equal(metrics.field.width, 327)
+      assert.equal(metrics.submit.height, 50)
+      measurements.push({ scheme, ...metrics })
+    }
+    if (flowOutput) await writeFile(resolve(flowOutput, 'login-metrics.json'), JSON.stringify(measurements, null, 2))
+    await sheet('隐私与权限', '隐私与权限', 'login-privacy', /立即上传/)
+    await button('忘记密码？').click()
+    await page.getByRole('dialog', { name: '账号帮助' }).waitFor()
+    await capture(page, 'login-help')
+    await button('知道了').click()
+    await seedSession(page)
+    await open('mine')
+    await sheet('查看个人资料', '个人资料', 'employee-profile', /安全生产管理中心/)
+    await sheet('隐私与权限', '隐私与权限', 'account-privacy', /手动填写/)
+    await open('workbench')
+    const tiles = page.locator('.tiles .tile')
+    assert.equal(await tiles.count(), 8)
+    const selected = page.locator('.tabs [aria-pressed=true]')
+    const tabs = page.getByRole('group', { name: '应用分类' })
+    for (const [name, count] of [['现场作业', 4], ['基础台账', 2], ['Web 端', 2], ['全部', 8]]) {
+      await tabs.getByRole('button', { name }).tap()
+      assert.equal(await selected.innerText(), name)
+      assert.equal(await tiles.count(), count)
+      if (name === 'Web 端') assert.equal(await page.locator('.tile[aria-disabled=true]').count(), 2)
+    }
+    await tabs.getByRole('button', { name: '现场作业' }).press('Enter')
+    await page.getByRole('searchbox').fill('设备台账')
+    await button('查看全部应用').click()
+    assert.equal(await tiles.count(), 8)
+    await sheet('工作台操作', '工作台操作', 'workbench-actions', '外观设置')
+    for (const [mode, color, reduce] of [['standard', 'light', false], ['dark', 'dark', false], ['reduced', 'dark', true]]) {
+      await emulation.send('Emulation.setEmulatedMedia', { features: [
+        { name: 'prefers-color-scheme', value: color },
+        { name: 'prefers-reduced-transparency', value: reduce ? 'reduce' : 'no-preference' },
+        { name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }
+      ] })
+      await page.locator('.page-shell.mobile-appearance-' + color).waitFor()
+      await page.waitForFunction(reduce => matchMedia('(prefers-reduced-transparency:reduce)').matches === reduce
+        && (getComputedStyle(document.querySelector('.bottom-nav__bar')).backdropFilter === 'none') === reduce, reduce)
+      const style = await page.evaluate(() => {
+        const filter = selector => getComputedStyle(document.querySelector(selector)).backdropFilter
+        const items = [...document.querySelectorAll('.tabs .tab')].map(node => node.getBoundingClientRect())
+        return {
+          nav: filter('.bottom-nav__bar'), search: filter('.mobile-search'), tile: filter('.tile'),
+          aligned: items.every(r => r.height >= 44 && r.width >= 44 && Math.abs(r.top - items[0].top) < 1),
+          hasSlider: getComputedStyle(document.querySelector('.tabs'), '::before').content !== 'none'
+        }
+      })
+      assert.equal(style.tile, 'none')
+      assert.ok(style.aligned)
+      assert.equal(style.nav !== 'none', !reduce)
+      assert.equal(style.search !== 'none', !reduce)
+      assert.equal(style.hasSlider, !reduce)
+      await capture(page, 'workbench-' + mode)
+    }
+    await button('工作台操作').press('Enter')
+    await button('外观设置').click()
+    await page.waitForURL(/#\/pages\/settings\/index/)
+    await emulation.detach()
+    console.log('PASS: privacy and employee sheets, login recovery, directory tabs/menu, stable touch regions and reduced transparency fallback')
   } finally { await page.close() }
 }
 
@@ -523,7 +631,7 @@ async function auditInteractions() {
   await page.getByRole('button', { name: /风险巡查/ }).waitFor()
   await page.getByRole('searchbox', { name: '搜索应用' }).fill('Web 作业')
   await page.getByText('特殊作业', { exact: true }).waitFor()
-  assert.equal(await page.getByRole('button', { name: /特殊作业/ }).count(), 0)
+  assert.equal(await page.getByRole('button', { name: /特殊作业/ }).isDisabled(), true)
   await page.getByRole('button', { name: '清除搜索' }).click()
   await capture(page, 'workbench-native-groups')
   await page.getByRole('button', { name: /设备台账/ }).click()
@@ -713,9 +821,11 @@ async function auditInteractions() {
 }
 
 try {
-  if (process.env.SMIS_AUDIT_FLOW !== 'schedule') {
+  if (process.env.SMIS_AUDIT_FLOW === 'glass') await auditLiquidGlass()
+  else if (process.env.SMIS_AUDIT_FLOW !== 'schedule') {
+    await auditLiquidGlass()
     await auditDirectoryAndAppearance()
     await auditInteractions()
   }
-  await auditScheduleDay()
+  if (process.env.SMIS_AUDIT_FLOW !== 'glass') await auditScheduleDay()
 } finally { await browser.close() }

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import MobileAction from '@mobile-core/components/MobileAction.vue'
+import MobileAuthMark from '@mobile-core/components/MobileAuthMark.vue'
+import SmisPrivacySheet from '@/components/business/SmisPrivacySheet.vue'
 import { onLoad } from '@dcloudio/uni-app'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
 import MobileLogin from '@mobile-core/components/MobileLogin.vue'
@@ -8,12 +12,20 @@ import { usePageTheme } from '@/composables/usePageTheme'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
 
-const { themeName } = usePageTheme()
+const { theme, themeName } = usePageTheme()
+const privacyVisible = ref(false)
 const auth = useAuthStore()
 const profile = useProfileStore()
 
 const brand = { name: 'SMIS 安全生产', badge: '', title: '账号登录', description: '' }
-const artwork = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/') + 'static/smis-auth-art.svg'
+function staticAsset(name: string) {
+  // #ifdef H5
+  return (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/') + 'static/' + name
+  // #endif
+  // #ifndef H5
+  return '/static/' + name
+  // #endif
+}
 
 function openHome() {
   uni.reLaunch({ url: '/pages/home/index' })
@@ -36,21 +48,29 @@ function explainError(error: unknown, channel?: 'phone') {
 </script>
 
 <template>
-  <MobileWorkspace container-class="page-shell" protect-weixin-capsule>
+  <MobileWorkspace :container-class="['page-shell mobile-workbench-auth', 'smis-theme-' + theme.preset]" scroll-body-id="smis-login-body" protect-weixin-capsule>
     <MobileLogin
       presentation="workbench"
-      :backdrop-src="artwork"
+      :backdrop-src="staticAsset('smis-auth-art.svg')"
       :theme-name="themeName"
       theme-scope="smis"
       :brand="brand"
       account-label="手机号或邮箱"
-      account-placeholder="请输入手机号或邮箱"
+      account-placeholder="手机号或邮箱"
       remember-key="smis-mobile-account"
       forgot-password-text="安全生产账号由系统管理员管理，请联系管理员重置密码。"
       :authenticate="authenticate"
       :authenticate-phone="isWechatPhoneLoginEnabled ? auth.loginWithWechatPhone : undefined"
       :explain-error="explainError"
       @success="openHome"
-    />
+    >
+      <template #logo>
+        <MobileAuthMark :fallback="staticAsset('favicon.svg')" />
+      </template>
+      <template #login-options>
+        <MobileAction variant="link" @click="privacyVisible = true">隐私与权限</MobileAction>
+      </template>
+    </MobileLogin>
+    <SmisPrivacySheet v-model="privacyVisible" />
   </MobileWorkspace>
 </template>
