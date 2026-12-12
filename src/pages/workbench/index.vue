@@ -31,10 +31,13 @@ const entries: AppItem[] = [
   { title: '风险辨识', group: 'Web 端', subtitle: '维护风险源与管控措施', icon: 'shield' },
   { title: '特殊作业', group: 'Web 端', subtitle: '管理作业票', icon: 'notice' }
 ]
+function entryCaption(item: AppItem) {
+  return item.summary || '仅 Web 端'
+}
 const visible = computed(() => {
   const terms = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
   return entries.filter(item => (category.value === '全部' || item.group === category.value)
-    && terms.every(term => `${item.group} ${item.title} ${item.subtitle}`.toLowerCase().includes(term)))
+    && terms.every(term => `${item.group} ${item.title} ${entryCaption(item)} ${item.subtitle}`.toLowerCase().includes(term)))
 })
 function resetFilters() {
   category.value = '全部'
@@ -71,7 +74,7 @@ onShow(() => useAuthStore().ensureValidSession())
               <MobileIcon :name="item.icon" size="var(--mobile-control-icon-size)" :tone="item.url ? 'accent' : 'muted'" />
             </view>
             <text class="tile-label mobile-workbench-entry__label">{{ item.title }}</text>
-            <text class="tile-code">{{ item.summary || '仅 Web 端' }}</text>
+            <text class="tile-code">{{ entryCaption(item) }}</text>
           </MobileAction>
         </view>
         <MobileEmptyState v-else icon="search" title="未找到相关应用" show-actions>

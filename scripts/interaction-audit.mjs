@@ -314,8 +314,19 @@ async function auditLiquidGlass() {
       assert.equal(await tiles.count(), count)
       if (name === 'Web 端') assert.equal(await page.locator('.tile[aria-disabled=true]').count(), 2)
     }
+    const search = page.getByRole('searchbox')
+    for (const [phrase, matched] of [
+      ['巡查记录', ['风险巡查']], ['逐项检查', ['隐患排查']], ['排班 班次安排', ['我的排班']],
+      ['仅 Web 端', ['风险辨识', '特殊作业']]
+    ]) {
+      await search.fill(phrase)
+      const labels = page.locator('.tiles .tile-label')
+      await labels.filter({ hasText: matched[0] }).waitFor()
+      assert.deepEqual(await labels.allTextContents(), matched)
+    }
+    await search.fill('')
     await tabs.getByRole('button', { name: '现场作业' }).press('Enter')
-    await page.getByRole('searchbox').fill('设备台账')
+    await search.fill('设备台账')
     await button('查看全部应用').click()
     assert.equal(await tiles.count(), 8)
     await sheet('工作台操作', '工作台操作', 'workbench-actions', '外观设置')
@@ -344,6 +355,12 @@ async function auditLiquidGlass() {
       assert.equal(style.hasSlider, !reduce)
       await capture(page, 'workbench-' + mode)
     }
+    await page.setViewportSize({ width: 320, height: 740 })
+    await page.waitForFunction(() => innerWidth === 320)
+    const wrapped = await page.locator('.tabs .tab-label').evaluateAll(labels => labels
+      .filter(label => label.getBoundingClientRect().height > parseFloat(getComputedStyle(label).lineHeight) + 1)
+      .map(label => label.textContent))
+    assert.deepEqual(wrapped, [], 'Directory labels must fit one line at 320px')
     await button('工作台操作').press('Enter')
     await button('外观设置').click()
     await page.waitForURL(/#\/pages\/settings\/index/)

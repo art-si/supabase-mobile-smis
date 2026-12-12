@@ -119,8 +119,8 @@
     "navigationBarTitleText": "SMIS 安全生产",
     "navigationBarBackgroundColor": "#ffffff",
     // #ifdef H5
-    "rpxCalcMaxDeviceWidth": 520,
-    "rpxCalcBaseDeviceWidth": 520,
+    "rpxCalcMaxDeviceWidth": 480,
+    "rpxCalcBaseDeviceWidth": 375,
     // #endif
     "backgroundColor": "#f2f5fa"
   }
