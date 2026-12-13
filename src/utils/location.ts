@@ -27,7 +27,7 @@ interface AmapApi {
 declare global {
   interface Window {
     AMap?: AmapApi
-    _AMapSecurityConfig?: { securityJsCode: string }
+    _AMapSecurityConfig?: { securityJsCode: string } | { serviceHost: string }
   }
 }
 
