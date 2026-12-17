@@ -12,6 +12,7 @@ import MobileSkeleton from '@mobile-core/components/MobileSkeleton.vue'
 import MobileMetricGrid from '@mobile-core/components/MobileMetricGrid.vue'
 import MobileSectionHeading from '@mobile-core/components/MobileSectionHeading.vue'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
+import { leaveWorkspace, workspaceAccount } from '@mobile-core/workspace-account'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
 import SmisStatusTag from '@/components/business/SmisStatusTag.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -73,7 +74,8 @@ onShow(load)
 <template>
 <wd-config-provider :theme="themeName">
   <MobileWorkspace container-class="page-shell page-shell--tabbed">
-    <MobileTopBar capsule="always" title="安全生产" :eyebrow="`${greeting}，${userName}`" />
+    <MobileTopBar capsule="always" title="安全生产" :eyebrow="`${greeting}，${userName}`"
+      :show-back="workspaceAccount()" :back-action="leaveWorkspace" back-label="返回工作台" />
     <view class="page-body home-body" role="main">
       <view class="home-report mobile-group">
         <MobileSectionHeading title="现场隐患上报" />

@@ -1,4 +1,5 @@
 import { normalizeSession } from '@mobile-core/supabase-rest'
+import { leaveWorkspace, requestWorkspaceSession, workspaceAccount } from '@mobile-core/workspace-account'
 import { defineStore } from 'pinia'
 import { redirectToLogin } from '@mobile-core/login-navigation'
 import { passwordLogin, refreshToken, signOut, wechatPhoneLogin } from '@/api/supabase'
@@ -34,6 +35,7 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     hydrate() {
       if (this.booted) return
+      if (workspaceAccount()) { this.booted = true; return }
       const cached = uni.getStorageSync(STORAGE_KEY)
       if (cached) {
         try {
@@ -45,6 +47,7 @@ export const useAuthStore = defineStore('auth', {
       this.booted = true
     },
     persist() {
+      if (workspaceAccount()) return
       if (this.session) {
         uni.setStorageSync(STORAGE_KEY, JSON.stringify(this.session))
       } else {
@@ -60,6 +63,8 @@ export const useAuthStore = defineStore('auth', {
     },
     async ensureValidSession(redirect = true) {
       this.hydrate()
+      // The launch page is already requesting access. Do not open it a second time.
+      if (workspaceAccount() && !this.token) return false
       if (!this.token) {
         this.clearSession(redirect)
         return false
@@ -72,6 +77,14 @@ export const useAuthStore = defineStore('auth', {
       } catch {
         return false
       }
+    },
+    async enterFromWorkspace() {
+      this.hydrate()
+      const session = await requestWorkspaceSession('smis')
+      if (this.session && this.session.user.id !== session.user.id) throw new Error('账号已切换，请重新进入。')
+      await useProfileStore().load(session.access_token, true)
+      await useDictionaryStore().load(session.access_token, true)
+      this.session = session
     },
     async login(account: string, password: string) {
       this.session = normalizeSession(await passwordLogin(account.trim(), password))
@@ -92,6 +105,7 @@ export const useAuthStore = defineStore('auth', {
       this.persist()
     },
     async refreshSession(redirect = true) {
+      if (workspaceAccount()) return this.enterFromWorkspace()
       if (refreshSessionPromise) return refreshSessionPromise
 
       if (!this.session?.refresh_token) {
@@ -119,6 +133,7 @@ export const useAuthStore = defineStore('auth', {
       return refreshSessionPromise
     },
     async logout() {
+      if (leaveWorkspace()) return
       if (this.session?.access_token) {
         try {
           await signOut(this.session.access_token)

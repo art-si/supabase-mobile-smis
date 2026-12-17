@@ -7,6 +7,8 @@ import SmisPrivacySheet from '@/components/business/SmisPrivacySheet.vue'
 import { onLoad } from '@dcloudio/uni-app'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
 import MobileLogin from '@mobile-core/components/MobileLogin.vue'
+import MobileWorkspaceLogin from '@mobile-core/components/MobileWorkspaceLogin.vue'
+import { workspaceAccount } from '@mobile-core/workspace-account'
 import { isWechatPhoneLoginEnabled, wechatPhoneLoginError } from '@mobile-core/wechat-phone-login'
 import { getErrorMessage } from '@/api/supabase'
 import { usePageTheme } from '@/composables/usePageTheme'
@@ -16,6 +18,7 @@ import { useProfileStore } from '@/stores/profile'
 const { theme, themeName } = usePageTheme()
 const privacyVisible = ref(false)
 const auth = useAuthStore()
+const fromWorkspace = workspaceAccount()
 const profile = useProfileStore()
 
 const brand = { name: 'SMIS 安全生产', badge: '', title: '账号登录', description: '' }
@@ -25,6 +28,7 @@ function openHome() {
 }
 
 onLoad(() => {
+  if (fromWorkspace) return
   auth.hydrate()
   if (auth.isLoggedIn) openHome()
 })
@@ -42,7 +46,8 @@ function explainError(error: unknown, channel?: 'phone') {
 
 <template>
   <MobileWorkspace :container-class="['page-shell mobile-workbench-auth', 'smis-theme-' + theme.preset]" scroll-body-id="smis-login-body" protect-weixin-capsule>
-    <MobileLogin
+    <MobileWorkspaceLogin v-if="fromWorkspace" name="安全生产管理" :mark="staticAsset('favicon.svg')" :enter="auth.enterFromWorkspace" @success="openHome" />
+    <MobileLogin v-else
       presentation="workbench"
       :backdrop-src="staticAsset('smis-auth-art.svg')"
       :theme-name="themeName"
