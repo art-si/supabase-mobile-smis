@@ -206,7 +206,7 @@ onBeforeUnmount(() => { locationSequence++; mapSequence++; h5Map?.destroy?.() })
 .location-field__resolved { --mobile-inline-pair-leading: 1.6; --mobile-inline-pair-gap: var(--mobile-space-2); padding: var(--mobile-space-2); border-bottom: var(--mobile-hairline) solid var(--mobile-workspace-line); display: flex; font-size: var(--mobile-type-label); }
 .location-field__resolved-icon { width: 50rpx; height: 50rpx; border-radius: var(--mobile-control-radius); color: var(--smis-primary); background: var(--mobile-workspace-accent-surface); }
 .location-field__resolved-copy { overflow-wrap: anywhere; min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.location-field__resolved-title { color: var(--smis-text); font-weight: var(--mobile-font-bold); line-height: inherit; }
+.location-field__resolved-title { color: var(--smis-text); font-weight: var(--mobile-font-bold); line-height: 1.4; }
 .location-field__resolved-address { margin-top: 4rpx; color: var(--smis-text-secondary); font-size: var(--mobile-type-label); line-height: 1.65; }
 .location-field__coordinates { margin-top: 5rpx; color: var(--smis-muted); font-size: var(--mobile-type-label); line-height: 1.35; font-variant-numeric: tabular-nums; }
 .location-field__map { display: block; width: 100%; height: 230rpx; }

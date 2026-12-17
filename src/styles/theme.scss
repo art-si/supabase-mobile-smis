@@ -45,10 +45,12 @@
   }
 
   .line-clamp-2 {
+    /* #ifndef APP && VUE3-VAPOR */
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    /* #endif */
   }
 
   .smis-inline-error {
@@ -62,10 +64,12 @@
 
   // Wot v2 slot contents need a shared row layout for business icon actions.
   .wd-button__text { display: flex; align-items: center; justify-content: center; gap: var(--mobile-space-1); min-width: 0; line-height: 1.2; }
+  /* #ifndef APP && VUE3-VAPOR */
   .page-shell .identity > view,
   .page-shell .facts > view,
   .page-shell .shift__copy { min-width: 0; overflow-wrap: anywhere; }
   .page-shell .shift { min-width: 0; }
+  /* #endif */
 
   /* #ifdef H5 */
   uni-button { font-family: inherit; line-height: 1.2; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

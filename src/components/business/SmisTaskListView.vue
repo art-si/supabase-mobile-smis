@@ -62,13 +62,13 @@ async function load(reset = true) {
     const data = props.kind === 'risk'
       ? await listRiskTasks(auth.token, params)
       : await listHazardInspectionTasks(auth.token, params)
-    if (!isCurrent()) return
+    if (!isCurrent() || keyword.value.trim() !== params.keyword) return
     rows.value = mergePageRows(reset ? [] : rows.value, data.records, item => item.id)
     offset.value = data.records.length ? from + data.records.length : data.total
     total.value = data.total
     overview.value = data.overview
   } catch (error) {
-    if (isCurrent()) {
+    if (isCurrent() && keyword.value.trim() === params.keyword) {
       loadError.value = getErrorMessage(error)
       failedMore.value = !reset
     }
@@ -87,9 +87,9 @@ function clearResults() {
   total.value = 0
 }
 
-function search() {
-  if (searchTerm.value !== keyword.value.trim()) clearResults()
-  searchTerm.value = keyword.value.trim()
+function search(value: string) {
+  if (searchTerm.value !== value) clearResults()
+  searchTerm.value = value
   void load(true)
 }
 
@@ -148,9 +148,7 @@ onBeforeUnmount(requests.invalidate)
           name="task-keyword"
           label="搜索任务"
           :placeholder="kind === 'risk' ? '任务编号或风险点' : '输入任务编号'"
-          compact-action
-          @submit="search"
-          @clear="search"
+          live liquid @search="search"
         />
         <MobileSegmented label="筛选任务状态" :model-value="status" :options="tabs" @update:model-value="select" />
       </view>

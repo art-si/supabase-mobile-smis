@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { staticAsset } from '@mobile-core/static-asset'
 import { ref } from 'vue'
 import MobileAction from '@mobile-core/components/MobileAction.vue'
 import MobileAuthMark from '@mobile-core/components/MobileAuthMark.vue'
@@ -18,14 +19,6 @@ const auth = useAuthStore()
 const profile = useProfileStore()
 
 const brand = { name: 'SMIS 安全生产', badge: '', title: '账号登录', description: '' }
-function staticAsset(name: string) {
-  // #ifdef H5
-  return (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/') + 'static/' + name
-  // #endif
-  // #ifndef H5
-  return '/static/' + name
-  // #endif
-}
 
 function openHome() {
   uni.reLaunch({ url: '/pages/home/index' })

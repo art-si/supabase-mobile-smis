@@ -228,6 +228,7 @@ onLoad((query) => load(String(query?.id || '')))
 </template>
 
 <style scoped lang="scss">
+@use '@mobile-core/styles/native-layout';
 @use '@mobile-core/styles/form';
 .task-edit-content { padding-bottom: var(--mobile-space-6); }
 .loading { min-height: 340rpx; color: var(--smis-muted); display: flex; align-items: center; justify-content: center; }
@@ -260,7 +261,7 @@ onLoad((query) => load(String(query?.id || '')))
 .check-item__copy { min-width: 0; overflow-wrap: anywhere; flex: 1; display: flex; flex-direction: column; }
 .check-item__head .small { color: var(--smis-muted); font-size: var(--mobile-type-label); }
 .check-item__head .strong { margin-top: var(--mobile-space-1); color: var(--smis-text); font-size: var(--mobile-type-action); font-weight: 600; line-height: 1.65; }
-.result-actions { margin-top: var(--mobile-space-3); display: grid; grid-template-columns: 1fr 1fr; gap: var(--mobile-space-2); }
+.result-actions { margin-top: var(--mobile-space-3); @include native-layout.grid-flow(row); grid-template-columns: 1fr 1fr; gap: var(--mobile-space-2); }
 .result-button.mobile-action { --mobile-inline-pair-leading: 1.35; width: 100%; min-height: max(44px, var(--smis-control-height)); padding: var(--mobile-space-2); border: 1px solid var(--smis-control-border); border-radius: var(--mobile-control-radius); color: var(--smis-text-secondary); background: var(--smis-surface-muted); font-size: var(--mobile-type-label); font-weight: var(--mobile-font-bold); display: flex; align-items: center; justify-content: center; }
 .result-button--normal.mobile-action { border-color: var(--smis-green-strong); color: var(--smis-green-strong); background: var(--smis-green-soft); }
 .result-button--abnormal.mobile-action { border-color: var(--smis-red-strong); color: var(--smis-red-strong); background: var(--smis-red-soft); }

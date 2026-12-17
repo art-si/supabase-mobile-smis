@@ -141,7 +141,7 @@ onLoad((query) => load(String(query?.id || '')))
               <view class="mobile-inline-pair__icon"><view class="i" :class="{ 'event__dot--current': index === 0 }" /></view>
               <view v-if="index < detail.events.length - 1" class="span" />
             </view>
-            <view class="event__copy">
+            <view class="event__copy" :class="{ 'event__copy--last': index === detail.events.length - 1 }">
               <view><text class="strong">{{ event.eventTitle }}</text><text class="small">{{ formatDate(event.eventAt, true) }}</text></view>
               <text>{{ event.eventContent || event.operatorEmployeeName || '节点已记录' }}</text>
             </view>
@@ -210,6 +210,7 @@ onLoad((query) => load(String(query?.id || '')))
 </template>
 
 <style scoped lang="scss">
+@use '@mobile-core/styles/native-layout';
 .action-notice { --mobile-inline-pair-gap: var(--mobile-space-2); --mobile-inline-pair-leading: 1.45; display: flex; padding: var(--mobile-space-3) var(--mobile-space-4); margin-top: var(--mobile-space-4); background: var(--smis-green-soft); color: var(--smis-text-strong); font-size: var(--mobile-type-name); }
 .detail-body { padding-top: var(--mobile-space-3); }
 .loading { min-height: 340rpx; display: flex; align-items: center; justify-content: center; color: var(--smis-muted); }
@@ -223,7 +224,7 @@ onLoad((query) => load(String(query?.id || '')))
 .hazard-evidence { margin-top: var(--mobile-space-2); }
 .facts { margin-top: var(--mobile-space-2); padding: var(--mobile-space-3); }
 .title { display: block; margin-bottom: var(--mobile-space-2); font-size: var(--mobile-type-action); font-weight: var(--mobile-font-bold); }
-.facts > view { min-height: 70rpx; display: grid; grid-template-columns: max(72px, 150rpx) minmax(0, 1fr); gap: var(--mobile-space-2); align-items: center; }
+.facts > view { min-height: 70rpx; @include native-layout.grid-flow(row); grid-template-columns: max(72px, 150rpx) minmax(0, 1fr); gap: var(--mobile-space-2); align-items: center; }
 .facts > view + view { border-top: var(--mobile-hairline) solid var(--smis-line); }
 .facts > view text { color: var(--smis-muted); font-size: var(--mobile-type-label); }
 .facts .strong { color: var(--smis-text); font-size: var(--mobile-type-label); line-height: 1.5; overflow-wrap: anywhere; }
@@ -234,8 +235,8 @@ onLoad((query) => load(String(query?.id || '')))
 .event__rail .event__dot--current { border-color: var(--smis-orange-strong); }
 .event__rail .span { width: 2rpx; min-height: 76rpx; flex: 1; background: var(--smis-line); }
 .event__copy { min-width: 0; flex: 1; overflow-wrap: anywhere; padding-bottom: var(--mobile-space-4); }
-.event:last-child .event__copy { padding-bottom: 0; }
-.event__copy > view { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--mobile-space-2); }
+.event__copy--last { padding-bottom: 0; }
+.event__copy > view { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mobile-space-2); }
 .event__copy .strong { min-width: 0; overflow-wrap: anywhere; font-weight: var(--mobile-font-semibold); }
 .event__copy .small { color: var(--smis-muted); overflow-wrap: anywhere; }
 .event__copy > text { display: block; margin-top: var(--mobile-space-1); color: var(--smis-text-secondary); font-size: var(--mobile-type-label); line-height: 1.45; }
@@ -247,7 +248,7 @@ onLoad((query) => load(String(query?.id || '')))
 .action__icon { width: 58rpx; height: 58rpx; border-radius: var(--mobile-control-radius); background: var(--mobile-workspace-accent-surface); color: var(--smis-primary); }
 .action__textarea { margin-bottom: var(--mobile-space-3); }
 :deep(.action__primary) { width: 100% !important; margin-top: 22rpx !important; }
-.accept-actions { margin-top: var(--mobile-space-3); display: grid; grid-template-columns: 1fr 1.45fr; gap: var(--mobile-space-2); }
+.accept-actions { margin-top: var(--mobile-space-3); @include native-layout.grid-flow(row); grid-template-columns: 1fr 1.45fr; gap: var(--mobile-space-2); }
 .accept-actions :deep(.wd-button) { width: 100% !important; margin: 0 !important; }
 .timeline__empty { display: block; padding: var(--mobile-space-2) 0; font-size: var(--mobile-type-label); line-height: 1.6; color: var(--smis-text-secondary); }
 .facts > view { padding: var(--mobile-space-2) 0; }

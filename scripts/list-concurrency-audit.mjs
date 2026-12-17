@@ -36,21 +36,28 @@ async function scrollToBottom(page) {
 
 try {
   const equipment = { equipmentCount: 1 }
-  await audit('Equipment keeps submitted search when pulling to refresh', equipment, async page => {
+  await audit('Equipment keeps live search when pulling to refresh', equipment, async page => {
     await page.goto(`${base}#/pages/equipment/index`)
     await page.locator('.equipment').waitFor()
     const keyword = page.getByRole('searchbox', { name: '搜索设备' })
     const searchRequests = []
     page.on('request', request => {
-      if (request.url().includes('smis_list_equipment')) searchRequests.push(request.postDataJSON()?.p_keyword)
+      if (request.url().includes('smis_list_equipment')) searchRequests.push(request.postDataJSON()?.p_keyword || '')
     })
     equipment.delayEquipmentKeyword = '新型号'
     let release
     equipment.equipmentResponseGate = new Promise(resolve => { release = resolve })
     const pending = page.waitForRequest(request => request.url().includes('smis_list_equipment') && request.postDataJSON()?.p_keyword === '新型号')
     try {
+      await keyword.focus()
+      await keyword.dispatchEvent('compositionstart')
+      await keyword.fill('新型')
+      await keyword.press('Enter')
+      await page.waitForTimeout(400)
+      assert.deepEqual(searchRequests, [])
       await keyword.fill('新型号')
-      await page.getByRole('button', { name: '查询', exact: true }).click()
+      await keyword.dispatchEvent('compositionend')
+      assert.equal(await page.locator('.mobile-search__submit').count(), 0)
       await pending
       await keyword.blur()
       const cdp = await page.context().newCDPSession(page)
@@ -65,12 +72,18 @@ try {
       release()
     }
     await page.getByText('“新型号”的查询结果', { exact: true }).waitFor()
+    await keyword.press('Enter')
+    const reset = page.waitForRequest(request => request.url().includes('smis_list_equipment') && !request.postDataJSON()?.p_keyword)
+    await page.getByRole('button', { name: '清除搜索' }).click()
+    await reset
+    assert.deepEqual(searchRequests, ['新型号', ''])
+    assert.equal(await keyword.evaluate(input => input === document.activeElement), true)
   })
 
-  for (const [route, rpc, card] of [
-    ['risk', 'smis_list_risk_inspection', '.task-list .card'],
-    ['inspection', 'smis_list_hidden_hazard_inspection', '.task-list .card'],
-    ['hazards', 'smis_list_hidden_hazard_governance', '.hazard-list .hazard']
+  for (const [route, rpc, card, fieldName] of [
+    ['risk', 'smis_list_risk_inspection', '.task-list .card', 'p_keyword'],
+    ['inspection', 'smis_list_hidden_hazard_inspection', '.task-list .card', 'p_task_no'],
+    ['hazards', 'smis_list_hidden_hazard_governance', '.hazard-list .hazard', 'p_hazard_no']
   ]) {
     await audit(`${route} consumes overlapping pages once and stops on empty`, { dense: true, denseCount: 36, overlapListPages: true }, async page => {
       await page.goto(`${base}#/pages/${route}/index`)
@@ -88,6 +101,12 @@ try {
       await scrollToBottom(page)
       await exhausted
       await page.getByText('已加载 29 条', { exact: true }).waitFor()
+      const field = page.locator('.mobile-search input').first()
+      const query = route === 'hazards' ? 'HZ-20261008' : 'RISK-20261008'
+      const search = page.waitForRequest(request => request.url().includes(rpc) && request.postDataJSON()?.[fieldName] === query && request.postDataJSON()?.p_from === 0)
+      await field.fill(query)
+      await search
+      assert.equal(await page.locator('.mobile-search__submit').count(), 0)
     })
   }
 } finally {

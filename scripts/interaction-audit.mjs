@@ -234,9 +234,12 @@ async function auditDirectoryAndAppearance() {
     await page.emulateMedia({ forcedColors: 'active' })
     await page.goto('about:blank')
     await page.goto(base + '#/pages/equipment/index')
-    await page.getByRole('searchbox').focus()
+    const searchInput = page.getByRole('searchbox')
+    await searchInput.fill('设备')
+    await searchInput.focus()
     await page.keyboard.press('Tab')
-    assert.ok(await page.locator('.mobile-search__submit').evaluate(node => node.matches(':focus-visible')))
+    assert.equal(await page.locator('.mobile-search__submit').count(), 0)
+    assert.ok(await page.getByRole('button', { name:'清除搜索', exact:true }).evaluate(node => node.matches(':focus-visible')))
     assert.ok(await page.locator('.mobile-search').evaluate(node => {
       const s = getComputedStyle(node)
       return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2
@@ -262,6 +265,7 @@ async function auditLiquidGlass() {
       await button(name).click()
       const dialog = page.getByRole('dialog', { name: title, exact: true })
       await dialog.getByText(text).first().waitFor()
+      if(title==='工作台操作')assert.equal(await dialog.getByText('AI 使用指南', { exact:true }).count(), 0)
       await capture(page, file)
       await dialog.getByRole('button', { name: '关闭' + title }).click()
       await dialog.waitFor({ state: 'hidden' })
@@ -575,19 +579,21 @@ async function auditInteractions() {
     await page.setViewportSize({ width, height: 852 })
     await page.goto(`${base}#/pages/risk/index`)
     await page.locator('.task-list').waitFor()
+    await page.getByRole('searchbox', { name:'搜索任务' }).waitFor()
+    assert.equal(await page.locator('.mobile-search__submit').count(), 0, 'Live search uses the field and clear action')
     const alignment = await page.evaluate(() => {
       const search = document.querySelector('.mobile-search').getBoundingClientRect()
-      const button = document.querySelector('.mobile-search__submit').getBoundingClientRect()
-      const surface = document.querySelector('.mobile-search__action-label').getBoundingClientRect()
+      const input = document.querySelector('.mobile-search__field').getBoundingClientRect()
+      const surface = document.querySelector('.mobile-search__icon').getBoundingClientRect()
       const meta = document.querySelector('.card__meta')
       const icon = meta.querySelector('.mobile-icon').getBoundingClientRect()
       const text = meta.querySelector('.line-clamp-2')
       const firstLineCenter = text.getBoundingClientRect().top + parseFloat(getComputedStyle(text).lineHeight) / 2
-      return { buttonHeight: button.height, surfaceHeight: surface.height, searchCenter: Math.abs(surface.y + surface.height / 2 - search.y - search.height / 2), metaCenter: Math.abs(icon.y + icon.height / 2 - firstLineCenter) }
+      return { fieldHeight: input.height, surfaceHeight: surface.height, searchCenter: Math.abs(surface.y + surface.height / 2 - search.y - search.height / 2), metaCenter: Math.abs(icon.y + icon.height / 2 - firstLineCenter) }
     })
-    assert.ok(alignment.buttonHeight >= 44, 'Small search buttons retain a 44px touch target')
-    assert.ok(alignment.surfaceHeight <= 33, 'The search button surface must remain compact')
-    assert.ok(alignment.searchCenter <= 1, 'Search button must be vertically centered')
+    assert.ok(alignment.fieldHeight >= 44, 'Live search retains a 44px touch target')
+    assert.ok(alignment.surfaceHeight > 0 && alignment.surfaceHeight <= 33, 'The search icon must remain compact')
+    assert.ok(alignment.searchCenter <= 1, 'Search icon must be vertically centered')
     assert.ok(alignment.metaCenter <= 1, 'Task metadata icon must align with the first line of text')
   }
   await page.setViewportSize({ width: 320, height: 852 })
@@ -638,17 +644,16 @@ async function auditInteractions() {
   let releaseOldEquipment
   state.equipmentResponseGate = new Promise(resolve => { releaseOldEquipment = resolve })
   const searchEquipment = page.getByRole('searchbox', { name: '搜索设备' })
-  const submitEquipment = page.getByRole('button', { name: '查询', exact: true })
+  assert.equal(await page.locator('.mobile-search__submit').count(), 0)
   const isEquipmentQuery = (request, keyword) => request.url().includes('smis_list_equipment') && request.postDataJSON().p_keyword === keyword
   const oldEquipmentRequest = page.waitForRequest(request => isEquipmentQuery(request, '旧型号'))
   await searchEquipment.fill('旧型号')
-  await submitEquipment.click()
   await oldEquipmentRequest
   try {
     await page.getByText('正在查询设备…', { exact: true }).waitFor()
+    const newEquipment = page.waitForRequest(request => isEquipmentQuery(request, '新型号'))
     await searchEquipment.fill('新型号')
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    await Promise.all([page.waitForRequest(request => isEquipmentQuery(request, '新型号')), submitEquipment.click()])
+    await newEquipment
     await page.getByText('“新型号”的查询结果', { exact: true }).waitFor()
   } finally {
     const oldEquipment = page.waitForResponse(response => isEquipmentQuery(response.request(), '旧型号'))
@@ -657,7 +662,6 @@ async function auditInteractions() {
   }
   assert.equal(await page.locator('.equipment-result').innerText(), '“新型号”的查询结果')
   await capture(page, 'equipment-query-results')
-  await searchEquipment.fill('尚未提交的型号')
   await page.getByRole('button', { name: '加载更多', exact: true }).waitFor()
   state.equipmentPageFailure = true
   const equipmentPage = page.waitForRequest(request => request.url().includes('smis_list_equipment') && request.postDataJSON().p_from === 15)

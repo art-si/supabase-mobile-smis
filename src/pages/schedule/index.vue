@@ -155,7 +155,7 @@ usePullDownRefresh(load, () => !loading.value)
           <view v-if="month !== todayMonth" class="calendar__reset">
             <MobileAction variant="link" @click="returnToCurrentMonth">回到本月</MobileAction>
           </view>
-          <view class="week" aria-hidden="true"><text v-for="day in CALENDAR_WEEKDAYS" :key="day">{{ day }}</text></view>
+          <view class="week" aria-hidden="true"><text class="week__day" v-for="day in CALENDAR_WEEKDAYS" :key="day">{{ day }}</text></view>
           <view class="days" role="group" :aria-label="`${monthLabel(month)}排班`">
             <template v-for="(cell, index) in calendarCells" :key="index">
               <button v-if="cell.marker" class="mobile-action day day--action" role="button" tabindex="0"
@@ -211,6 +211,7 @@ usePullDownRefresh(load, () => !loading.value)
 </template>
 
 <style scoped lang="scss">
+@use '@mobile-core/styles/native-layout';
 @use '@mobile-core/styles/calendar';
 
 .page-body.schedule-body { padding-inline: var(--mobile-safe-left) var(--mobile-safe-right); }
@@ -221,7 +222,7 @@ usePullDownRefresh(load, () => !loading.value)
   padding-block: var(--mobile-space-3);
 }
 .calendar__head, .calendar__legend { padding-inline: var(--mobile-space-3); }
-.calendar__head { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: var(--mobile-space-2); }
+.calendar__head { @include native-layout.grid-flow(row); grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: var(--mobile-space-2); }
 .month-action.mobile-action { border-radius: var(--mobile-control-radius); background: var(--smis-surface-muted); color: var(--smis-text-strong); }
 .month-action__back { display: flex; transform: rotate(180deg); }
 .calendar__heading { min-width: 0; display: grid; gap: var(--mobile-space-1); text-align: center; overflow-wrap: anywhere; font-size: var(--mobile-type-subtitle); font-weight: var(--mobile-font-bold); }
@@ -229,7 +230,9 @@ usePullDownRefresh(load, () => !loading.value)
 .calendar__reset { display: flex; justify-content: center; margin-top: var(--mobile-space-1); }
 .week, .days {
   @include calendar.month-grid;
+  /* #ifndef APP && VUE3-VAPOR */
   margin-inline: clamp(0px, calc((100% - 308px) / 2), 12px);
+  /* #endif */
 }
 .week { margin-top: var(--mobile-space-4); padding-bottom: var(--mobile-space-2); border-bottom: 1px solid var(--smis-line-subtle); color: var(--smis-muted); font-size: var(--mobile-type-label); }
 .days { margin-top: var(--mobile-space-1); row-gap: 2px; }
@@ -252,19 +255,23 @@ usePullDownRefresh(load, () => !loading.value)
   display: grid;
   place-items: center;
   box-sizing: border-box;
+  /* #ifndef APP && VUE3-VAPOR */
   width: min(100%, max(27px, 1.65em));
   min-height: max(27px, 1.65em);
+  /* #endif */
   border: 1px solid transparent;
   border-radius: 999px;
 }
 .day--action .day__number { color: var(--smis-primary-strong); font-weight: var(--mobile-font-bold); }
+/* #ifndef APP && VUE3-VAPOR */
 .day--action:active .day__number:not(.day__number--selected),
 .day--action.mobile-action--pressed .day__number:not(.day__number--selected) { background: var(--mobile-workspace-accent-surface); }
+/* #endif */
 .day__number--today { border-color: var(--smis-primary-strong); font-weight: var(--mobile-font-bold); }
 .day--action .day__number--selected { color: var(--mobile-workspace-on-accent); background: var(--smis-primary-strong); }
 .day__mark {
   display: block;
-  max-width: 100%;
+  align-self: stretch;
   margin-top: 2px;
   color: var(--smis-primary-strong);
   font-size: var(--mobile-type-caption);
@@ -284,11 +291,17 @@ usePullDownRefresh(load, () => !loading.value)
 .schedule-count { color: var(--smis-muted); font-size: var(--mobile-type-label); white-space: nowrap; }
 .loading { display: flex; align-items: center; justify-content: center; gap: var(--mobile-space-2); min-height: 58px; color: var(--smis-muted); font-size: var(--mobile-type-name); }
 .shift-list { display: grid; gap: var(--mobile-space-3); }
-.shift { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--mobile-space-3); padding: var(--mobile-space-3); }
+.shift { @include native-layout.grid-flow(row); grid-template-columns: 48px minmax(0, 1fr); gap: var(--mobile-space-3); padding: var(--mobile-space-3); }
 .shift__date { display: grid; place-content: center; align-self: start; gap: 2px; min-height: 48px; border-radius: var(--mobile-control-radius); text-align: center; color: var(--smis-text-strong); background: var(--smis-surface-muted); font-size: var(--mobile-type-heading); font-weight: var(--mobile-font-bold); font-variant-numeric: tabular-nums; }
 .shift__date text + text { font-size: var(--mobile-type-caption); color: var(--smis-muted); font-weight: var(--mobile-font-medium); }
 .shift__copy { min-width: 0; display: grid; gap: var(--mobile-space-1); overflow-wrap: anywhere; }
-.shift__heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--mobile-space-1) var(--mobile-space-2); }
+.shift__heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mobile-space-1) var(--mobile-space-2); }
 .shift__name { font-size: var(--mobile-type-action); color: var(--smis-text-strong); font-weight: var(--mobile-font-bold); }
 .shift__detail { font-size: var(--mobile-type-label); color: var(--smis-muted); line-height: 1.5; }
+/* #ifdef APP && VUE3-VAPOR */
+.week__day, .day, .day--action.mobile-action { width: 14.2857%; text-align: center; }
+.day__number { width: 28px; min-height: 28px; }
+.calendar__heading, .shift__copy { flex: 1; }
+.shift__date { width: 48px; }
+/* #endif */
 </style>

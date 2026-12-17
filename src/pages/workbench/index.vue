@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MobileDirectoryTabs from '@mobile-core/components/MobileDirectoryTabs.vue'
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import MobileAction from '@mobile-core/components/MobileAction.vue'
@@ -59,13 +60,8 @@ onShow(() => useAuthStore().ensureValidSession())
         <view class="search-section">
           <MobileSearch v-model="query" name="app-keyword" label="搜索应用" placeholder="搜索应用名称或用途" live />
         </view>
-        <view class="tabs tabs--compact" role="group" aria-label="应用分类">
-          <MobileAction v-for="tab in tabs" :key="tab" class="tab" wrap :aria-pressed="category === tab" @click="category = tab">
-            <view class="tab-inner" :class="{ 'tab-inner--selected': category === tab }">
-              <text class="tab-label">{{ tab }}</text>
-            </view>
-          </MobileAction>
-        </view>
+        <MobileDirectoryTabs :items="tabs" :selected="category" label="应用分类" compact
+          @select="category = tabs[$event]" />
         <view v-if="visible.length" class="tiles" role="region" aria-label="应用入口">
           <MobileAction v-for="item in visible" :key="item.title" class="tile" wrap :disabled="!item.url"
             :class="{ 'mobile-workbench-entry--unavailable': !item.url }"

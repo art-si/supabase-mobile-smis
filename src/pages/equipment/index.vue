@@ -56,14 +56,14 @@ async function load(reset = true, query = reset ? requestKeyword.value : applied
   try {
     if (!(await auth.ensureValidSession()) || !isCurrent()) return
     const data = await listEquipment(auth.token, { keyword: term, from, to: from + PAGE_SIZE - 1 })
-    if (!isCurrent()) return
+    if (!isCurrent() || keyword.value.trim() !== term) return
     rows.value = mergePageRows(reset ? [] : rows.value, data.records, item => item.id)
     offset.value = data.records.length ? from + data.records.length : data.total
     appliedKeyword.value = term
     total.value = data.total
     overview.value = data.overview
   } catch (error) {
-    if (isCurrent()) {
+    if (isCurrent() && keyword.value.trim() === term) {
       loadError.value = getErrorMessage(error)
       failedMore.value = !reset
     }
@@ -80,7 +80,7 @@ function label(value: string, typeCodes: string[]) {
   return text === value ? STATUS_LABEL[value] || value : text
 }
 function openDetail(id: string) { uni.navigateTo({ url: `/pages/equipment/detail?id=${id}` }) }
-function search() { return load(true, keyword.value) }
+function search(value: string) { return load(true, value) }
 
 onShow(() => load(true))
 onLoad(() => dictionary.load(auth.token))
@@ -94,7 +94,7 @@ onBeforeUnmount(requests.invalidate)
   <MobileWorkspace container-class="page-shell">
     <MobileTopBar capsule="always" title="设备台账" show-back />
     <view class="page-body ledger-body" role="main">
-      <MobileSearch v-model="keyword" class="ledger-search" name="equipment-keyword" label="搜索设备" placeholder="设备编号、名称或型号…" action-label="查询" compact-action @submit="search" @clear="search" />
+      <MobileSearch v-model="keyword" class="ledger-search" name="equipment-keyword" label="搜索设备" placeholder="设备编号、名称或型号…" live liquid @search="search" />
       <MobileLoadError v-if="loadError && !failedMore" :message="loadError" @retry="load(true, requestKeyword)" />
       <MobileLoadingStatus v-if="loading" block :label="differentSearch ? '正在查询设备…' : '正在读取设备档案…'" />
 

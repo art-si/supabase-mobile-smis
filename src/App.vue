@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useAppBack } from '@mobile-core/app-back'
+useAppBack()
+
 import { useBusinessAppearance } from '@mobile-core/business-appearance'
 import { SUPABASE_URL, SUPABASE_KEY } from '@/api/supabase'
 import { useStartupData } from '@mobile-core/startup'
@@ -9,6 +12,11 @@ useStartupData(useAuthStore, useDictionaryStore)
 
 const appearanceAuth = useAuthStore()
 useBusinessAppearance(() => appearanceAuth.session, SUPABASE_URL, SUPABASE_KEY)
+
+// #ifdef APP && VUE3-VAPOR
+import { useNativeIconFont } from '@mobile-core/native-icon-font'
+useNativeIconFont()
+// #endif
 </script>
 
 <style lang="scss">

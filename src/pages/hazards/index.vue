@@ -61,13 +61,13 @@ async function load(reset = true) {
   try {
     if (!(await auth.ensureValidSession()) || !isCurrent()) return
     const data = await listHazards(auth.token, params)
-    if (!isCurrent()) return
+    if (!isCurrent() || keyword.value.trim() !== params.keyword) return
     rows.value = mergePageRows(reset ? [] : rows.value, data.records, item => item.id)
     offset.value = data.records.length ? from + data.records.length : data.total
     total.value = data.total
     overview.value = data.overview
   } catch (error) {
-    if (isCurrent()) {
+    if (isCurrent() && keyword.value.trim() === params.keyword) {
       loadError.value = getErrorMessage(error)
       failedMore.value = !reset
     }
@@ -86,9 +86,9 @@ function clearResults() {
   total.value = 0
 }
 
-function search() {
-  if (searchTerm.value !== keyword.value.trim()) clearResults()
-  searchTerm.value = keyword.value.trim()
+function search(value: string) {
+  if (searchTerm.value !== value) clearResults()
+  searchTerm.value = value
   void load(true)
 }
 
@@ -115,7 +115,7 @@ onBeforeUnmount(requests.invalidate)
       <MobileMetricGrid :items="[{ label: '全部隐患', value: overview?.total ?? '—' }, { label: '整改中', value: overview?.rectifying ?? '—' }, { label: '待验收', value: overview?.pendingAcceptance ?? '—', tone: 'warning' }]" />
 
       <view class="hazard-tools">
-        <MobileSearch v-model="keyword" name="hazard-keyword" label="搜索隐患" placeholder="输入隐患编号" action-label="查询" compact-action @submit="search" @clear="search" />
+        <MobileSearch v-model="keyword" name="hazard-keyword" label="搜索隐患" placeholder="输入隐患编号" live liquid @search="search" />
         <MobileSegmented label="筛选隐患状态" :model-value="status" :options="tabs" @update:model-value="select" />
       </view>
 

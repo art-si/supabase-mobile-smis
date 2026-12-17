@@ -14,5 +14,5 @@ const items = [
 </script>
 
 <template>
-  <MobileBottomNav :active="active" :items="items" />
+  <MobileBottomNav :active="active" :items="items" liquid />
 </template>
