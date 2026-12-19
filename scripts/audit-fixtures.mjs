@@ -83,7 +83,11 @@ export async function installFixtures(page, state = { empty: false, failure: fal
     }
     if (state.delayedStatus && params.p_status === state.delayedStatus) await state.statusResponseGate
     let data = []
-    if (path.includes('/auth/v1/token')) data = session
+    if (path.includes('/rest/v1/rpc/get_accessible_applications')) data = [
+      { code:'smis', name:'安全生产管理', visible:true, available:true, baseUrl:'https://smis-audit.invalid/' },
+      { code:'platform', name:'平台管理', visible:true, available:false },
+    ]
+    else if (path.includes('/auth/v1/token')) data = session
     else if (path.includes('smis_get_hazard_reporting_options_secure')) data = { profile: { employeeId: 'audit-user', employeeNo: 'EMP-2026-001', employeeName: '张安全', phone: '13800000000', organizationId: 'org-1', organizationName: '安全生产管理中心与二号生产车间', isEmployeeLinked: !state.unlinked }, organizations: [{ id: 'org-1', organizationName: '安全生产管理中心', sort: 1 }], sites: state.noSites ? [] : [{ id: 'site-1', siteName: longName, organizationId: 'org-1', sort: 1 }] }
     else if (path.includes('smis_get_employee_shift_calendar')) {
       const month = params.p_month.slice(0, 7)

@@ -24,7 +24,7 @@ const profile = useProfileStore()
 const brand = { name: 'SMIS 安全生产', badge: '', title: '账号登录', description: '' }
 
 function openHome() {
-  uni.reLaunch({ url: '/pages/home/index' })
+  uni.reLaunch({ url: '/pages/workbench/index' })
 }
 
 onLoad(() => {

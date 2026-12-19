@@ -265,9 +265,13 @@ async function auditLiquidGlass() {
       await button(name).click()
       const dialog = page.getByRole('dialog', { name: title, exact: true })
       await dialog.getByText(text).first().waitFor()
-      if(title==='工作台操作')assert.equal(await dialog.getByText('AI 使用指南', { exact:true }).count(), 0)
+      if (title === '选择业务平台') {
+        assert.equal(await dialog.getByText('AI 使用指南', { exact:true }).count(), 0)
+        assert.equal(await button('返回工作台').count(), 0)
+        assert.ok(await button('平台管理').isDisabled())
+      }
       await capture(page, file)
-      await dialog.getByRole('button', { name: '关闭' + title }).click()
+      await dialog.getByRole('button', { name: title === '选择业务平台' ? '关闭平台选择' : '关闭' + title }).click()
       await dialog.waitFor({ state: 'hidden' })
     }
     const emulation = await page.context().newCDPSession(page)
@@ -294,7 +298,7 @@ async function auditLiquidGlass() {
       })
       assert.equal(metrics.mark.width, 48)
       assert.equal(metrics.field.width, 327)
-      assert.equal(metrics.submit.height, 50)
+      assert.equal(metrics.submit.height, 48)
       measurements.push({ scheme, ...metrics })
     }
     if (flowOutput) await writeFile(resolve(flowOutput, 'login-metrics.json'), JSON.stringify(measurements, null, 2))
@@ -333,7 +337,7 @@ async function auditLiquidGlass() {
     await search.fill('设备台账')
     await button('查看全部应用').click()
     assert.equal(await tiles.count(), 8)
-    await sheet('工作台操作', '工作台操作', 'workbench-actions', '外观设置')
+    await sheet('切换业务平台', '选择业务平台', 'workbench-actions', '平台管理')
     for (const [mode, color, reduce] of [['standard', 'light', false], ['dark', 'dark', false], ['reduced', 'dark', true]]) {
       await emulation.send('Emulation.setEmulatedMedia', { features: [
         { name: 'prefers-color-scheme', value: color },
@@ -365,8 +369,10 @@ async function auditLiquidGlass() {
       .filter(label => label.getBoundingClientRect().height > parseFloat(getComputedStyle(label).lineHeight) + 1)
       .map(label => label.textContent))
     assert.deepEqual(wrapped, [], 'Directory labels must fit one line at 320px')
-    await button('工作台操作').press('Enter')
-    await button('外观设置').click()
+    await button('切换业务平台').press('Enter')
+    await button('关闭平台选择').click()
+    await page.getByRole('link', { name:'我的', exact:true }).click()
+    await page.getByRole('button', { name: /外观设置/ }).click()
     await page.waitForURL(/#\/pages\/settings\/index/)
     await emulation.detach()
     console.log('PASS: privacy and employee sheets, login recovery, directory tabs/menu, stable touch regions and reduced transparency fallback')
@@ -405,7 +411,7 @@ async function auditInteractions() {
   await page.locator('input').nth(0).fill('audit@example.com')
   await page.locator('input').nth(1).fill('audit-password')
   await page.getByText('登录', { exact: true }).click()
-  await page.waitForURL(/#\/pages\/home\/index/)
+  await page.waitForURL(/#\/pages\/workbench\/index/)
   page.off('request', recordRead)
   for (const [table, columns] of [
     ['sys_dict_type', 'id,code,name'],

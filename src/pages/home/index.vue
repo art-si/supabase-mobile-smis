@@ -12,7 +12,9 @@ import MobileSkeleton from '@mobile-core/components/MobileSkeleton.vue'
 import MobileMetricGrid from '@mobile-core/components/MobileMetricGrid.vue'
 import MobileSectionHeading from '@mobile-core/components/MobileSectionHeading.vue'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
-import { leaveWorkspace, workspaceAccount } from '@mobile-core/workspace-account'
+import MobileApplicationChooser from '@mobile-core/components/MobileApplicationChooser.vue'
+import { staticAsset } from '@mobile-core/static-asset'
+import { loadApplications } from '@/api/applications'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
 import SmisStatusTag from '@/components/business/SmisStatusTag.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -22,6 +24,7 @@ import { formatDate } from '@/utils/format'
 import { getErrorMessage } from '@/api/supabase'
 
 const { themeName } = usePageTheme()
+const chooser = ref(false)
 
 const auth = useAuthStore(); const profileStore = useProfileStore()
 function nav(url:string){uni.navigateTo({url})}
@@ -73,9 +76,11 @@ onShow(load)
 
 <template>
 <wd-config-provider :theme="themeName">
-  <MobileWorkspace container-class="page-shell page-shell--tabbed">
-    <MobileTopBar capsule="always" title="安全生产" :eyebrow="`${greeting}，${userName}`"
-      :show-back="workspaceAccount()" :back-action="leaveWorkspace" back-label="返回工作台" />
+  <MobileWorkspace container-class="page-shell page-shell--tabbed" protect-weixin-capsule>
+    <template #header>
+      <MobileTopBar capsule="always" title="安全生产管理" :eyebrow="`${greeting}，${userName}`" :mark-src="staticAsset('favicon.svg')"
+        show-menu menu-icon="work" menu-label="切换业务平台" @menu="chooser = true" />
+    </template>
     <view class="page-body home-body" role="main">
       <view class="home-report mobile-group">
         <MobileSectionHeading title="现场隐患上报" />
@@ -125,6 +130,9 @@ onShow(load)
       </view>
     </view>
     <SmisBottomNav active="home" />
+    <template #overlay>
+      <MobileApplicationChooser v-model="chooser" active="smis" :load-apps="loadApplications" />
+    </template>
   </MobileWorkspace>
 </wd-config-provider>
 </template>

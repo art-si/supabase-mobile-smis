@@ -3,10 +3,11 @@ import MobileDirectoryTabs from '@mobile-core/components/MobileDirectoryTabs.vue
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import MobileAction from '@mobile-core/components/MobileAction.vue'
-import MobileBottomSheet from '@mobile-core/components/MobileBottomSheet.vue'
+import MobileApplicationChooser from '@mobile-core/components/MobileApplicationChooser.vue'
+import { staticAsset } from '@mobile-core/static-asset'
+import { loadApplications } from '@/api/applications'
 import MobileEmptyState from '@mobile-core/components/MobileEmptyState.vue'
 import MobileIcon from '@mobile-core/components/MobileIcon.vue'
-import MobileInlineLabel from '@mobile-core/components/MobileInlineLabel.vue'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
 import MobileSearch from '@mobile-core/components/MobileSearch.vue'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
@@ -55,10 +56,13 @@ onShow(() => useAuthStore().ensureValidSession())
 <template>
   <wd-config-provider :theme="themeName">
     <MobileWorkspace container-class="page-shell page-shell--tabbed mobile-workbench-directory" protect-weixin-capsule>
-      <MobileTopBar capsule="always" title="安全工作台" show-menu menu-label="工作台操作" @menu="actionsOpen = true" />
+      <template #header>
+        <MobileTopBar capsule="always" title="安全生产管理" :mark-src="staticAsset('favicon.svg')" show-menu
+          menu-icon="work" menu-label="切换业务平台" @menu="actionsOpen = true" />
+      </template>
       <view class="page-body" role="main">
         <view class="search-section">
-          <MobileSearch v-model="query" name="app-keyword" label="搜索应用" placeholder="搜索应用名称或用途" live />
+          <MobileSearch v-model="query" name="app-keyword" label="搜索应用" placeholder="搜索应用名称或用途" liquid live />
         </view>
         <MobileDirectoryTabs :items="tabs" :selected="category" label="应用分类" compact
           @select="category = tabs[$event]" />
@@ -78,16 +82,9 @@ onShow(() => useAuthStore().ensureValidSession())
         </MobileEmptyState>
       </view>
       <SmisBottomNav active="workbench" />
-      <MobileBottomSheet v-model="actionsOpen" title="工作台操作" close-label="关闭工作台操作" compact-title material="glass">
-        <view class="mobile-action-menu">
-          <MobileAction class="mobile-action-menu__row" @click="open('/pages/messages/index')">
-            <MobileInlineLabel icon="message" label="安全消息" icon-size="20px" />
-          </MobileAction>
-          <MobileAction class="mobile-action-menu__row" @click="open('/pages/settings/index')">
-            <MobileInlineLabel icon="settings" label="外观设置" icon-size="20px" />
-          </MobileAction>
-        </view>
-      </MobileBottomSheet>
+      <template #overlay>
+        <MobileApplicationChooser v-model="actionsOpen" active="smis" :load-apps="loadApplications" />
+      </template>
     </MobileWorkspace>
   </wd-config-provider>
 </template>
