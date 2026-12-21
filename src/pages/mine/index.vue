@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import MobileAccountOverview from '@mobile-core/components/MobileAccountOverview.vue'
 import MobileBottomSheet from '@mobile-core/components/MobileBottomSheet.vue'
-import { THEME_PRESETS } from '@mobile-core/theme'
+import { themePreset } from '@mobile-core/theme'
 import SmisPrivacySheet from '@/components/business/SmisPrivacySheet.vue'
 import { onShow } from '@dcloudio/uni-app'
 import MobileAccountIdentity from '@mobile-core/components/MobileAccountIdentity.vue'
@@ -23,7 +23,7 @@ import { useProfileStore } from '@/stores/profile'
 import { bindWechatPhoneNumber, getErrorMessage } from '@/api/supabase'
 
 const { theme, themeName } = usePageTheme()
-const preset = computed(() => THEME_PRESETS.find(item => item.id === theme.preset) ?? THEME_PRESETS[0])
+const preset = computed(() => themePreset(theme.preset))
 const privacyVisible = ref(false)
 const profileVisible = ref(false)
 const auth = useAuthStore()

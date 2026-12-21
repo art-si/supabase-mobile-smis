@@ -8,7 +8,7 @@ import { useStartupData } from '@mobile-core/startup'
 import { useAuthStore } from '@/stores/auth'
 import { useDictionaryStore } from '@/stores/dictionary'
 
-useStartupData(useAuthStore, useDictionaryStore)
+useStartupData(useAuthStore, auth => useDictionaryStore().load(auth.token))
 
 const appearanceAuth = useAuthStore()
 useBusinessAppearance(() => appearanceAuth.session, SUPABASE_URL, SUPABASE_KEY)

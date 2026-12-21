@@ -1,4 +1,4 @@
-import { createBrowserSdkLoader } from '@mobile-core/browser-sdk'
+import { createAmapSdkLoader, ensureAmapPlugin } from '@mobile-core/amap-js'
 import { captureBrowserGcj02, captureNativeGcj02, type LocationCoordinates } from '@mobile-core/location'
 
 export interface CapturedLocation extends LocationCoordinates {
@@ -89,23 +89,17 @@ function formatAddress(address: unknown) {
   return locationText ? { poiName, addressText, locationText } : undefined
 }
 
-const loadAmap = createBrowserSdkLoader<AmapApi>({
+const loadAmap = createAmapSdkLoader<AmapApi>({
   readSdk: () => window.AMap,
-  url: () => `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(import.meta.env.VITE_AMAP_KEY || '')}&plugin=AMap.Geocoder`,
+  key: import.meta.env.VITE_AMAP_KEY || '',
+  plugins: ['Geocoder'],
   prepare: () => {
     const securityJsCode = import.meta.env.VITE_AMAP_SECURITY_JS_CODE
     if (securityJsCode) window._AMapSecurityConfig = { securityJsCode }
   },
-  ready: AMap => {
-    if (AMap.Geocoder) return
-    if (!AMap.plugin) throw new Error('地址解析服务不可用')
-    return new Promise<void>((resolve, reject) => {
-      AMap.plugin?.(['AMap.Geocoder'], () => {
-        AMap.Geocoder ? resolve() : reject(new Error('地址解析服务不可用'))
-      })
-    })
+  async ready(AMap) {
+    if (!await ensureAmapPlugin(AMap, 'Geocoder')) throw new Error('地址解析服务不可用')
   },
-  loadError: () => new Error('高德地图服务加载失败'),
   timeoutError: () => new Error('地图加载超时，请检查网络后重试')
 })
 

@@ -4,9 +4,7 @@ import MobileLoadError from '@mobile-core/components/MobileLoadError.vue'
 import MobileLoadingStatus from '@mobile-core/components/MobileLoadingStatus.vue'
 
 import { usePageTheme } from '@/composables/usePageTheme'
-import { computed, onBeforeUnmount, ref } from 'vue'
-import { onReachBottom, onShow } from '@dcloudio/uni-app'
-import { usePullDownRefresh } from '@mobile-core/pull-down-refresh'
+import { useSmisList } from '@/composables/useSmisList'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
 import SmisTaskCard from './SmisTaskCard.vue'
@@ -14,30 +12,19 @@ import MobileEmptyState from '@mobile-core/components/MobileEmptyState.vue'
 import MobileSearch from '@mobile-core/components/MobileSearch.vue'
 import MobileSegmented from '@mobile-core/components/MobileSegmented.vue'
 import MobileListFooter from '@mobile-core/components/MobileListFooter.vue'
-import { createLatestRequest } from '@mobile-core/latest-request'
-import { mergePageRows } from '@mobile-core/list-rows'
-import { useAuthStore } from '@/stores/auth'
 import { listHazardInspectionTasks, listRiskTasks } from '@/api/smis'
 import type { HazardInspectionTask, RiskTask, TaskOverview, TaskStatus } from '@/api/types'
 import { formatDate } from '@/utils/format'
-import { getErrorMessage } from '@/api/supabase'
 
 const { themeName } = usePageTheme()
 
-const PAGE_SIZE = 15
 const props = defineProps<{ kind: 'risk' | 'inspection' }>()
-const auth = useAuthStore()
-const loadError = ref('')
-const failedMore = ref(false)
-const loading = ref(false)
-const loadingMore = ref(false)
-const keyword = ref('')
-const searchTerm = ref('')
-const status = ref<TaskStatus | ''>('')
-const rows = ref<Array<RiskTask | HazardInspectionTask>>([])
-const offset = ref(0)
-const total = ref(0)
-const overview = ref<TaskOverview>()
+const {
+  keyword, searchTerm, status, records: rows, total, overview, busy: loading, moreBusy: loadingMore,
+  error: loadError, moreError, hasMore, search, select, refresh, append
+} = useSmisList<RiskTask | HazardInspectionTask, TaskOverview, TaskStatus>(
+  (token, filters) => props.kind === 'risk' ? listRiskTasks(token, filters) : listHazardInspectionTasks(token, filters)
+)
 const tabs: Array<{ value: TaskStatus | ''; label: string }> = [
   { value: '', label: '全部' },
   { value: 'not_started', label: '待执行' },
@@ -45,59 +32,6 @@ const tabs: Array<{ value: TaskStatus | ''; label: string }> = [
   { value: 'overdue', label: '已逾期' },
   { value: 'completed', label: '已完成' }
 ]
-const finished = computed(() => offset.value >= total.value)
-const requests = createLatestRequest()
-
-async function load(reset = true) {
-  if (!reset && (loading.value || loadingMore.value || finished.value)) return
-  const isCurrent = reset ? requests.start() : requests.snapshot()
-  loading.value = reset
-  loadingMore.value = !reset
-  const from = reset ? 0 : offset.value
-  const params = { keyword: searchTerm.value, status: status.value || undefined, from, to: from + PAGE_SIZE - 1 }
-  loadError.value = ''
-  failedMore.value = false
-  try {
-    if (!(await auth.ensureValidSession()) || !isCurrent()) return
-    const data = props.kind === 'risk'
-      ? await listRiskTasks(auth.token, params)
-      : await listHazardInspectionTasks(auth.token, params)
-    if (!isCurrent() || keyword.value.trim() !== params.keyword) return
-    rows.value = mergePageRows(reset ? [] : rows.value, data.records, item => item.id)
-    offset.value = data.records.length ? from + data.records.length : data.total
-    total.value = data.total
-    overview.value = data.overview
-  } catch (error) {
-    if (isCurrent() && keyword.value.trim() === params.keyword) {
-      loadError.value = getErrorMessage(error)
-      failedMore.value = !reset
-    }
-  } finally {
-    if (isCurrent()) {
-      loading.value = false
-      loadingMore.value = false
-    }
-  }
-}
-
-function clearResults() {
-  overview.value = undefined
-  rows.value = []
-  offset.value = 0
-  total.value = 0
-}
-
-function search(value: string) {
-  if (searchTerm.value !== value) clearResults()
-  searchTerm.value = value
-  void load(true)
-}
-
-function select(value: TaskStatus | '') {
-  if (status.value !== value) clearResults()
-  status.value = value
-  void load(true)
-}
 
 function title(item: RiskTask | HazardInspectionTask) {
   return props.kind === 'risk' ? (item as RiskTask).riskPointName : (item as HazardInspectionTask).inspectionObject
@@ -125,10 +59,6 @@ function open(item: RiskTask | HazardInspectionTask) {
   uni.navigateTo({ url: `/pages/${props.kind}/detail?id=${item.id}` })
 }
 
-onShow(() => load(true))
-usePullDownRefresh(() => load(true), () => !loading.value)
-onReachBottom(() => { if (!loadError.value) void load(false) })
-onBeforeUnmount(requests.invalidate)
 </script>
 
 <template>
@@ -139,7 +69,7 @@ onBeforeUnmount(requests.invalidate)
       show-back
     />
     <view class="page-body task-body" role="main">
-      <MobileLoadError v-if="loadError && !failedMore" :message="loadError" @retry="load()" />
+      <MobileLoadError v-if="loadError" :message="loadError" @retry="refresh" />
       <MobileMetricGrid :items="[{ label: '任务总数', value: overview?.total ?? '—' }, { label: '执行中', value: overview?.inProgress ?? '—' }, { label: '已逾期', value: overview?.overdue ?? '—', tone: 'danger' }]" />
 
       <view class="task-tools">
@@ -171,9 +101,9 @@ onBeforeUnmount(requests.invalidate)
           @click="open(item)"
         />
         <MobileListFooter
-          :loading="loadingMore" :finished="finished" :count="rows.length" :total="total"
-          :can-load-more="!loadError && !finished" :error="failedMore ? loadError : undefined"
-          error-title="无法加载更多任务" @more="load(false)"
+          :loading="loadingMore" :finished="!hasMore" :count="rows.length" :total="total"
+          :can-load-more="!loadError && !moreError && hasMore" :error="moreError || undefined"
+          error-title="无法加载更多任务" @more="append()"
         />
       </view>
       <MobileEmptyState

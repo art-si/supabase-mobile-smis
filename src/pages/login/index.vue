@@ -13,13 +13,11 @@ import { isWechatPhoneLoginEnabled, wechatPhoneLoginError } from '@mobile-core/w
 import { getErrorMessage } from '@/api/supabase'
 import { usePageTheme } from '@/composables/usePageTheme'
 import { useAuthStore } from '@/stores/auth'
-import { useProfileStore } from '@/stores/profile'
 
 const { theme, themeName } = usePageTheme()
 const privacyVisible = ref(false)
 const auth = useAuthStore()
 const fromWorkspace = workspaceAccount()
-const profile = useProfileStore()
 
 const brand = { name: 'SMIS 安全生产', badge: '', title: '账号登录', description: '' }
 
@@ -35,7 +33,6 @@ onLoad(() => {
 
 async function authenticate(account: string, password: string) {
   await auth.login(account, password)
-  await profile.load(auth.token, true)
 }
 
 function explainError(error: unknown, channel?: 'phone') {

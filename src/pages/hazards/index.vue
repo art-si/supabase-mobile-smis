@@ -5,9 +5,7 @@ import MobileLoadError from '@mobile-core/components/MobileLoadError.vue'
 import MobileLoadingStatus from '@mobile-core/components/MobileLoadingStatus.vue'
 
 import { usePageTheme } from '@/composables/usePageTheme'
-import { computed, onBeforeUnmount, ref } from 'vue'
-import { onReachBottom, onShow } from '@dcloudio/uni-app'
-import { usePullDownRefresh } from '@mobile-core/pull-down-refresh'
+import { useSmisList } from '@/composables/useSmisList'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
 import SmisStatusTag from '@/components/business/SmisStatusTag.vue'
@@ -16,29 +14,16 @@ import MobileIcon from '@mobile-core/components/MobileIcon.vue'
 import MobileSearch from '@mobile-core/components/MobileSearch.vue'
 import MobileSegmented from '@mobile-core/components/MobileSegmented.vue'
 import MobileListFooter from '@mobile-core/components/MobileListFooter.vue'
-import { createLatestRequest } from '@mobile-core/latest-request'
-import { mergePageRows } from '@mobile-core/list-rows'
-import { useAuthStore } from '@/stores/auth'
 import { listHazards } from '@/api/smis'
 import type { HazardOverview, HazardRecord, HazardStatus } from '@/api/types'
 import { formatDate, hazardLevelBadge } from '@/utils/format'
-import { getErrorMessage } from '@/api/supabase'
 
 const { themeName } = usePageTheme()
 
-const PAGE_SIZE = 15
-const auth = useAuthStore()
-const loadError = ref('')
-const failedMore = ref(false)
-const loading = ref(false)
-const loadingMore = ref(false)
-const keyword = ref('')
-const searchTerm = ref('')
-const status = ref<HazardStatus | ''>('')
-const rows = ref<HazardRecord[]>([])
-const offset = ref(0)
-const total = ref(0)
-const overview = ref<HazardOverview>()
+const {
+  keyword, searchTerm, status, records: rows, total, overview, busy: loading, moreBusy: loadingMore,
+  error: loadError, moreError, hasMore, search, select, refresh, append
+} = useSmisList<HazardRecord, HazardOverview, HazardStatus>(listHazards)
 const tabs: Array<{ value: HazardStatus | ''; label: string }> = [
   { value: '', label: '全部' },
   { value: 'pending_approval', label: '待核准' },
@@ -46,64 +31,10 @@ const tabs: Array<{ value: HazardStatus | ''; label: string }> = [
   { value: 'pending_acceptance', label: '待验收' },
   { value: 'completed', label: '已完成' }
 ]
-const finished = computed(() => offset.value >= total.value)
-const requests = createLatestRequest()
 
-async function load(reset = true) {
-  if (!reset && (loading.value || loadingMore.value || finished.value)) return
-  const isCurrent = reset ? requests.start() : requests.snapshot()
-  loading.value = reset
-  loadingMore.value = !reset
-  const from = reset ? 0 : offset.value
-  const params = { keyword: searchTerm.value, status: status.value, from, to: from + PAGE_SIZE - 1 }
-  loadError.value = ''
-  failedMore.value = false
-  try {
-    if (!(await auth.ensureValidSession()) || !isCurrent()) return
-    const data = await listHazards(auth.token, params)
-    if (!isCurrent() || keyword.value.trim() !== params.keyword) return
-    rows.value = mergePageRows(reset ? [] : rows.value, data.records, item => item.id)
-    offset.value = data.records.length ? from + data.records.length : data.total
-    total.value = data.total
-    overview.value = data.overview
-  } catch (error) {
-    if (isCurrent() && keyword.value.trim() === params.keyword) {
-      loadError.value = getErrorMessage(error)
-      failedMore.value = !reset
-    }
-  } finally {
-    if (isCurrent()) {
-      loading.value = false
-      loadingMore.value = false
-    }
-  }
-}
-
-function clearResults() {
-  overview.value = undefined
-  rows.value = []
-  offset.value = 0
-  total.value = 0
-}
-
-function search(value: string) {
-  if (searchTerm.value !== value) clearResults()
-  searchTerm.value = value
-  void load(true)
-}
-
-function select(value: HazardStatus | '') {
-  if (status.value !== value) clearResults()
-  status.value = value
-  void load(true)
-}
 function openDetail(id: string) { uni.navigateTo({ url: `/pages/hazards/detail?id=${id}` }) }
 function openReport() { uni.navigateTo({ url: '/pages/quick-report/index' }) }
 
-onShow(() => load(true))
-usePullDownRefresh(() => load(true), () => !loading.value)
-onReachBottom(() => { if (!loadError.value) void load(false) })
-onBeforeUnmount(requests.invalidate)
 </script>
 
 <template>
@@ -111,7 +42,7 @@ onBeforeUnmount(requests.invalidate)
   <MobileWorkspace container-class="page-shell">
     <MobileTopBar capsule="always" title="隐患治理" show-back />
     <view class="page-body hazard-body" role="main">
-      <MobileLoadError v-if="loadError && !failedMore" :message="loadError" @retry="load()" />
+      <MobileLoadError v-if="loadError" :message="loadError" @retry="refresh" />
       <MobileMetricGrid :items="[{ label: '全部隐患', value: overview?.total ?? '—' }, { label: '整改中', value: overview?.rectifying ?? '—' }, { label: '待验收', value: overview?.pendingAcceptance ?? '—', tone: 'warning' }]" />
 
       <view class="hazard-tools">
@@ -143,9 +74,9 @@ onBeforeUnmount(requests.invalidate)
           </view>
         </MobileAction>
         <MobileListFooter
-          :loading="loadingMore" :finished="finished" :count="rows.length" :total="total"
-          :can-load-more="!loadError && !finished" :error="failedMore ? loadError : undefined"
-          error-title="无法加载更多隐患" @more="load(false)"
+          :loading="loadingMore" :finished="!hasMore" :count="rows.length" :total="total"
+          :can-load-more="!loadError && !moreError && hasMore" :error="moreError || undefined"
+          error-title="无法加载更多隐患" @more="append()"
         />
       </view>
       <MobileEmptyState
