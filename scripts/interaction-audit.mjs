@@ -350,16 +350,23 @@ async function auditLiquidGlass() {
       const style = await page.evaluate(() => {
         const filter = selector => getComputedStyle(document.querySelector(selector)).backdropFilter
         const items = [...document.querySelectorAll('.tabs .tab')].map(node => node.getBoundingClientRect())
+        // The lens renderer replaces the CSS blur and the ::before slider.
+        const lens = selector => {
+          const canvas = document.querySelector(selector + ' canvas[data-glass-lens]')
+          return !!canvas && canvas.width > 0 && canvas.height > 0 && canvas.getClientRects().length > 0
+        }
         return {
-          nav: filter('.bottom-nav__bar'), search: filter('.mobile-search'), tile: filter('.tile'),
+          nav: filter('.bottom-nav__bar'), tile: filter('.tile'),
+          hasSearchGlass: filter('.mobile-search') !== 'none' || lens('.mobile-search[data-glass-paint]'),
           aligned: items.every(r => r.height >= 44 && r.width >= 44 && Math.abs(r.top - items[0].top) < 1),
           hasSlider: getComputedStyle(document.querySelector('.tabs'), '::before').content !== 'none'
+            || (lens('.tabs') && !!document.querySelector('.tabs [data-glass-highlight]'))
         }
       })
       assert.equal(style.tile, 'none')
       assert.ok(style.aligned)
       assert.equal(style.nav !== 'none', !reduce)
-      assert.equal(style.search !== 'none', !reduce)
+      assert.equal(style.hasSearchGlass, !reduce)
       assert.equal(style.hasSlider, !reduce)
       await capture(page, 'workbench-' + mode)
     }
@@ -585,19 +592,23 @@ async function auditInteractions() {
     await page.setViewportSize({ width, height: 852 })
     await page.goto(`${base}#/pages/risk/index`)
     await page.locator('.task-list').waitFor()
-    await page.getByRole('searchbox', { name:'搜索任务' }).waitFor()
-    assert.equal(await page.locator('.mobile-search__submit').count(), 0, 'Live search uses the field and clear action')
-    const alignment = await page.evaluate(() => {
-      const search = document.querySelector('.mobile-search').getBoundingClientRect()
-      const input = document.querySelector('.mobile-search__field').getBoundingClientRect()
-      const surface = document.querySelector('.mobile-search__icon').getBoundingClientRect()
-      const meta = document.querySelector('.card__meta')
+    const taskSearch = page.getByRole('searchbox', { name: '搜索任务' })
+    await taskSearch.waitFor()
+    // Uni keeps previous routes mounted. Measure the visible task page once its transition settles.
+    await taskSearch.click({ trial: true })
+    assert.equal(await page.locator('.mobile-search__submit:visible').count(), 0, 'Live search uses the field and clear action')
+    const alignment = await taskSearch.evaluate(el => {
+      const host = el.closest('.mobile-search')
+      const search = host.getBoundingClientRect()
+      const input = host.querySelector('.mobile-search__field').getBoundingClientRect()
+      const surface = host.querySelector('.mobile-search__icon').getBoundingClientRect()
+      const meta = host.closest('.page-shell').querySelector('.card__meta')
       const icon = meta.querySelector('.mobile-icon').getBoundingClientRect()
       const text = meta.querySelector('.line-clamp-2')
       const firstLineCenter = text.getBoundingClientRect().top + parseFloat(getComputedStyle(text).lineHeight) / 2
       return { fieldHeight: input.height, surfaceHeight: surface.height, searchCenter: Math.abs(surface.y + surface.height / 2 - search.y - search.height / 2), metaCenter: Math.abs(icon.y + icon.height / 2 - firstLineCenter) }
     })
-    assert.ok(alignment.fieldHeight >= 44, 'Live search retains a 44px touch target')
+    assert.ok(alignment.fieldHeight >= 44, 'Live search retains a 44px touch target at ' + width + 'px, got ' + alignment.fieldHeight)
     assert.ok(alignment.surfaceHeight > 0 && alignment.surfaceHeight <= 33, 'The search icon must remain compact')
     assert.ok(alignment.searchCenter <= 1, 'Search icon must be vertically centered')
     assert.ok(alignment.metaCenter <= 1, 'Task metadata icon must align with the first line of text')
@@ -612,7 +623,9 @@ async function auditInteractions() {
     const results = page.locator(list)
     await results.waitFor()
     const statusGroup = page.getByRole('group', { name: groupName })
-    const options = await statusGroup.getByRole('button').evaluateAll(nodes => nodes.map(node => {
+    const statusButtons = statusGroup.getByRole('button')
+    await statusButtons.first().click({ trial: true })
+    const options = await statusButtons.evaluateAll(nodes => nodes.map(node => {
       const { x, y, width, height } = node.getBoundingClientRect()
       return { x, y, width, height }
     }))
