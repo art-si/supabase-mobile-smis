@@ -9,7 +9,6 @@ import MobileLoadError from '@mobile-core/components/MobileLoadError.vue'
 import MobileStatusTag from '@mobile-core/components/MobileStatusTag.vue'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
-import { activateActionKey, preventActionKey } from '@mobile-core/action-keyboard'
 import { revealControl } from '@mobile-core/form-focus'
 import { CALENDAR_WEEKDAYS, monthDayNumbers } from '@mobile-core/month-calendar'
 import { usePageTheme } from '@/composables/usePageTheme'
@@ -158,14 +157,13 @@ usePullDownRefresh(load, () => !loading.value)
           <view class="week" aria-hidden="true"><text class="week__day" v-for="day in CALENDAR_WEEKDAYS" :key="day">{{ day }}</text></view>
           <view class="days" role="group" :aria-label="`${monthLabel(month)}排班`">
             <template v-for="(cell, index) in calendarCells" :key="index">
-              <button v-if="cell.marker" class="mobile-action day day--action" role="button" tabindex="0"
+              <MobileAction v-if="cell.marker" class="day day--action"
                 :aria-label="cell.label" :aria-pressed="cell.day === selectedDay" :aria-current="cell.isToday ? 'date' : undefined"
-                hover-class="mobile-action--pressed" @click="showShifts(cell.day)" @keydown="preventActionKey"
-                @keyup="activateActionKey($event, () => showShifts(cell.day))"
+                @click="showShifts(cell.day)"
               >
                 <text class="day__number" :class="{ 'day__number--today': cell.isToday, 'day__number--selected': cell.day === selectedDay }">{{ cell.day }}</text>
                 <text class="day__mark" aria-hidden="true">{{ cell.marker }}</text>
-              </button>
+              </MobileAction>
               <view v-else class="day" :aria-hidden="!cell.day || undefined" :aria-current="cell.isToday ? 'date' : undefined">
                 <text v-if="cell.day" class="day__number" :class="{ 'day__number--today': cell.isToday }">{{ cell.day }}</text>
               </view>
@@ -235,7 +233,11 @@ usePullDownRefresh(load, () => !loading.value)
   /* #endif */
 }
 .week { margin-top: var(--mobile-space-4); padding-bottom: var(--mobile-space-2); border-bottom: 1px solid var(--smis-line-subtle); color: var(--smis-muted); font-size: var(--mobile-type-label); }
-.days { margin-top: var(--mobile-space-1); row-gap: 2px; }
+.days { margin-top: var(--mobile-space-1); }
+/* #ifndef APP && VUE3-VAPOR */
+.days { row-gap: 2px; }
+.shift__date { gap: 2px; }
+/* #endif */
 .day {
   box-sizing: border-box;
   display: grid;
@@ -268,7 +270,7 @@ usePullDownRefresh(load, () => !loading.value)
 .day--action.mobile-action--pressed .day__number:not(.day__number--selected) { background: var(--mobile-workspace-accent-surface); }
 /* #endif */
 .day__number--today { border-color: var(--smis-primary-strong); font-weight: var(--mobile-font-bold); }
-.day--action .day__number--selected { color: var(--mobile-workspace-on-accent); background: var(--smis-primary-strong); }
+.day__number.day__number--selected { color: var(--mobile-workspace-on-accent); background: var(--smis-primary-strong); }
 .day__mark {
   display: block;
   align-self: stretch;
@@ -292,7 +294,7 @@ usePullDownRefresh(load, () => !loading.value)
 .loading { display: flex; align-items: center; justify-content: center; gap: var(--mobile-space-2); min-height: 58px; color: var(--smis-muted); font-size: var(--mobile-type-name); }
 .shift-list { display: grid; gap: var(--mobile-space-3); }
 .shift { @include native-layout.grid-flow(row); grid-template-columns: 48px minmax(0, 1fr); gap: var(--mobile-space-3); padding: var(--mobile-space-3); }
-.shift__date { display: grid; place-content: center; align-self: start; gap: 2px; min-height: 48px; border-radius: var(--mobile-control-radius); text-align: center; color: var(--smis-text-strong); background: var(--smis-surface-muted); font-size: var(--mobile-type-heading); font-weight: var(--mobile-font-bold); font-variant-numeric: tabular-nums; }
+.shift__date { display: grid; place-content: center; align-self: start; min-height: 48px; border-radius: var(--mobile-control-radius); text-align: center; color: var(--smis-text-strong); background: var(--smis-surface-muted); font-size: var(--mobile-type-heading); font-weight: var(--mobile-font-bold); font-variant-numeric: tabular-nums; }
 .shift__date text + text { font-size: var(--mobile-type-caption); color: var(--smis-muted); font-weight: var(--mobile-font-medium); }
 .shift__copy { min-width: 0; display: grid; gap: var(--mobile-space-1); overflow-wrap: anywhere; }
 .shift__heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mobile-space-1) var(--mobile-space-2); }
@@ -303,5 +305,7 @@ usePullDownRefresh(load, () => !loading.value)
 .day__number { width: 28px; min-height: 28px; }
 .calendar__heading, .shift__copy { flex: 1; }
 .shift__date { width: 48px; }
+.day { margin-bottom: 2px; }
+.shift__date text + text { margin-top: 2px; }
 /* #endif */
 </style>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MobileAction from '@mobile-core/components/MobileAction.vue'
+import MobileActionPair from '@mobile-core/components/MobileActionPair.vue'
 import MobileLoadError from '@mobile-core/components/MobileLoadError.vue'
 
 import { usePageTheme } from '@/composables/usePageTheme'
@@ -186,19 +188,28 @@ onLoad((query) => load(String(query?.id || '')))
           />
           <text v-if="missingField === 'evidence' && !action.imageUrls.length" class="smis-inline-error" role="alert">请上传现场证据</text>
           <text v-if="submitError" class="smis-inline-error" role="alert">{{ submitError }}</text>
-          <wd-button
+          <MobileAction
             v-if="detail.status === 'rectifying'"
-            custom-class="smis-primary-action action__primary"
-            type="primary"
+            class="smis-primary-action action__primary"
+            tone="primary"
             block
-            :round="false"
             :loading="pendingAction === 'rectify'"
             :disabled="saving || uploading"
             @click="submit()"
-          >{{ pendingAction === 'rectify' ? '正在提交整改…' : '提交整改，等待验收' }}</wd-button>
+          >{{ pendingAction === 'rectify' ? '正在提交整改…' : '提交整改，等待验收' }}</MobileAction>
           <view v-else class="accept-actions">
-            <wd-button custom-class="smis-secondary-action" :round="false" :loading="pendingAction === 'rejected'" :disabled="saving || uploading" @click="submit('rejected')">{{ pendingAction === 'rejected' ? '正在退回…' : '退回整改' }}</wd-button>
-            <wd-button custom-class="smis-primary-action" type="success" :round="false" :loading="pendingAction === 'passed'" :disabled="saving || uploading" @click="submit('passed')">{{ pendingAction === 'passed' ? '正在提交…' : '验收通过' }}</wd-button>
+            <MobileActionPair compact>
+              <template #leading>
+                <MobileAction class="smis-secondary-action" glass-material="clear" block
+                  :loading="pendingAction === 'rejected'" :disabled="saving || uploading" @click="submit('rejected')"
+                >{{ pendingAction === 'rejected' ? '正在退回…' : '退回整改' }}</MobileAction>
+              </template>
+              <template #trailing>
+                <MobileAction class="smis-primary-action" tone="primary" block
+                  :loading="pendingAction === 'passed'" :disabled="saving || uploading" @click="submit('passed')"
+                >{{ pendingAction === 'passed' ? '正在提交…' : '验收通过' }}</MobileAction>
+              </template>
+            </MobileActionPair>
           </view>
         </view>
       </template>
@@ -232,7 +243,7 @@ onLoad((query) => load(String(query?.id || '')))
 .event { --mobile-inline-pair-leading: 1.5; display: flex; gap: var(--mobile-space-2); font-size: var(--mobile-type-label); line-height: 1.5; }
 .event__rail { width: 24rpx; display: flex; flex-direction: column; align-items: center; }
 .event__rail .i { width: 18rpx; height: 18rpx; border: 4rpx solid var(--smis-muted); border-radius: 50%; background: var(--smis-bg); }
-.event__rail .event__dot--current { border-color: var(--smis-orange-strong); }
+.i.event__dot--current { border-color: var(--smis-orange-strong); }
 .event__rail .span { width: 2rpx; min-height: 76rpx; flex: 1; background: var(--smis-line); }
 .event__copy { min-width: 0; flex: 1; overflow-wrap: anywhere; padding-bottom: var(--mobile-space-4); }
 .event__copy--last { padding-bottom: 0; }
@@ -247,9 +258,8 @@ onLoad((query) => load(String(query?.id || '')))
 .action__head > view:last-child > text:last-child { margin-top: 4rpx; color: var(--smis-muted); font-size: var(--mobile-type-label); }
 .action__icon { width: 58rpx; height: 58rpx; border-radius: var(--mobile-control-radius); background: var(--mobile-workspace-accent-surface); color: var(--smis-primary); }
 .action__textarea { margin-bottom: var(--mobile-space-3); }
-:deep(.action__primary) { width: 100% !important; margin-top: 22rpx !important; }
-.accept-actions { margin-top: var(--mobile-space-3); @include native-layout.grid-flow(row); grid-template-columns: 1fr 1.45fr; gap: var(--mobile-space-2); }
-.accept-actions :deep(.wd-button) { width: 100% !important; margin: 0 !important; }
+.action__primary.mobile-action,
+.accept-actions { margin-top: var(--mobile-space-3); }
 .timeline__empty { display: block; padding: var(--mobile-space-2) 0; font-size: var(--mobile-type-label); line-height: 1.6; color: var(--smis-text-secondary); }
 .facts > view { padding: var(--mobile-space-2) 0; }
 </style>

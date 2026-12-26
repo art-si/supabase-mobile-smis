@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { activateActionKey, preventActionKey } from '@mobile-core/action-keyboard'
+import MobileAction from '@mobile-core/components/MobileAction.vue'
 import MobileLoadError from '@mobile-core/components/MobileLoadError.vue'
 
 import { usePageTheme } from '@/composables/usePageTheme'
@@ -57,8 +57,8 @@ async function load(id: string) {
 }
 
 const nameplateViewer = ref<InstanceType<typeof MobileImagePreview>>()
-function previewNameplate(event: Event) {
-  if (item.value?.nameplateUrl) nameplateViewer.value?.open([item.value.nameplateUrl], '设备铭牌', 0, event)
+function previewNameplate() {
+  if (item.value?.nameplateUrl) nameplateViewer.value?.open([item.value.nameplateUrl], '设备铭牌')
 }
 
 onLoad((query) => load(String(query?.id || '')))
@@ -134,18 +134,9 @@ onLoad((query) => load(String(query?.id || '')))
             <view><text class="card-title" role="heading" aria-level="2">设备铭牌</text><text>点击图片可查看完整信息</text></view>
             <MobileIcon name="photo" size="32rpx" />
           </view>
-          <button
-            class="mobile-action nameplate"
-            role="button"
-            tabindex="0"
-            aria-label="预览设备铭牌"
-            hover-class="mobile-action--pressed"
-            @click="previewNameplate"
-            @keydown="preventActionKey"
-            @keyup="activateActionKey($event, () => previewNameplate($event))"
-          >
+          <MobileAction class="nameplate" aria-label="预览设备铭牌" @click="previewNameplate">
             <image class="nameplate__image" :src="item.nameplateUrl" mode="aspectFit" aria-hidden="true" @error="nameplateFailed = true" />
-          </button>
+          </MobileAction>
           <MobileImagePreview ref="nameplateViewer" />
         </view>
       </template>

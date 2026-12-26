@@ -16,6 +16,7 @@ import MobileApplicationChooser from '@mobile-core/components/MobileApplicationC
 import { staticAsset } from '@mobile-core/static-asset'
 import { loadApplications } from '@/api/applications'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
+import { useSceneMotion } from '@mobile-core/native-motion'
 import SmisStatusTag from '@/components/business/SmisStatusTag.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
@@ -24,6 +25,7 @@ import { formatDate } from '@/utils/format'
 import { getErrorMessage } from '@/api/supabase'
 
 const { themeName } = usePageTheme()
+const sceneMotion = useSceneMotion(() => 'home')
 const chooser = ref(false)
 
 const auth = useAuthStore(); const profileStore = useProfileStore()
@@ -81,7 +83,7 @@ onShow(load)
       <MobileTopBar capsule="always" title="安全生产管理" :eyebrow="`${greeting}，${userName}`" :mark-src="staticAsset('favicon.svg')"
         show-menu menu-icon="work" menu-label="切换业务平台" @menu="chooser = true" />
     </template>
-    <view class="page-body home-body" role="main">
+    <view :style="sceneMotion" class="page-body page-body--tabbed home-body" role="main">
       <view class="home-report mobile-group">
         <MobileSectionHeading title="现场隐患上报" />
         <MobileAction class="smis-primary-action" @click="nav('/pages/quick-report/index')">

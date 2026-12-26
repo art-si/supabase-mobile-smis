@@ -5,7 +5,6 @@ import MobileLoadError from '@mobile-core/components/MobileLoadError.vue'
 import { usePageTheme } from '@/composables/usePageTheme'
 import { computed, getCurrentInstance, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { activateActionKey, preventActionKey } from '@mobile-core/action-keyboard'
 import MobileAction from '@mobile-core/components/MobileAction.vue'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
@@ -154,22 +153,18 @@ onLoad((query) => load(String(query?.id || '')))
               <view class="check-item__copy"><text class="small">{{ checkItem.standardName || checkItem.standardCode || '检查标准' }}</text><text class="strong">{{ checkItem.inspectionContent }}</text></view>
             </view>
             <view class="result-actions" role="group" :aria-label="`第 ${index + 1} 项检查结果`">
-              <button class="mobile-action result-button" :class="{ 'result-button--normal': checkItem.result === 'normal' }"
-                role="button" :tabindex="editDisabled ? -1 : 0" :disabled="editDisabled"
-                :aria-disabled="editDisabled || undefined" :aria-pressed="checkItem.result === 'normal'"
-                hover-class="mobile-action--pressed" @click="setResult(checkItem, 'normal')"
-                @keydown="preventActionKey" @keyup="activateActionKey($event, () => setResult(checkItem, 'normal'))"
+              <MobileAction class="result-button" :class="{ 'result-button--normal': checkItem.result === 'normal' }"
+                :disabled="editDisabled" :aria-pressed="checkItem.result === 'normal'"
+                @click="setResult(checkItem, 'normal')"
               >
                 <MobileInlineLabel icon="check" label="正常" />
-              </button>
-              <button class="mobile-action result-button" :class="{ 'result-button--abnormal': checkItem.result === 'abnormal' }"
-                role="button" :tabindex="editDisabled ? -1 : 0" :disabled="editDisabled"
-                :aria-disabled="editDisabled || undefined" :aria-pressed="checkItem.result === 'abnormal'"
-                hover-class="mobile-action--pressed" @click="setResult(checkItem, 'abnormal')"
-                @keydown="preventActionKey" @keyup="activateActionKey($event, () => setResult(checkItem, 'abnormal'))"
+              </MobileAction>
+              <MobileAction class="result-button" :class="{ 'result-button--abnormal': checkItem.result === 'abnormal' }"
+                :disabled="editDisabled" :aria-pressed="checkItem.result === 'abnormal'"
+                @click="setResult(checkItem, 'abnormal')"
               >
                 <MobileInlineLabel icon="warning" label="异常" />
-              </button>
+              </MobileAction>
             </view>
             <text v-if="submitted && checkItem.result === 'pending'" class="smis-inline-error" role="alert">请选择检查结果</text>
             <view v-if="checkItem.result === 'abnormal'" :id="`check-remark-region-${index}`" class="check-item__remark">

@@ -14,6 +14,7 @@ import MobileIcon from '@mobile-core/components/MobileIcon.vue'
 import MobileMetricGrid from '@mobile-core/components/MobileMetricGrid.vue'
 import MobileListFooter from '@mobile-core/components/MobileListFooter.vue'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
+import { useSceneMotion } from '@mobile-core/native-motion'
 import { createLatestRequest } from '@mobile-core/latest-request'
 import { mergePageRows } from '@mobile-core/list-rows'
 import { useAuthStore } from '@/stores/auth'
@@ -22,6 +23,7 @@ import { formatDate } from '@/utils/format'
 import { getErrorMessage } from '@/api/supabase'
 
 const { themeName } = usePageTheme()
+const sceneMotion = useSceneMotion(() => 'messages')
 
 type MessageRow = { id: string; type: '逾期提醒' | '待验收'; title: string; body: string; time: string; url: string }
 
@@ -104,7 +106,7 @@ onBeforeUnmount(requests.invalidate)
 <wd-config-provider :theme="themeName">
   <MobileWorkspace container-class="page-shell page-shell--tabbed">
     <MobileTopBar capsule="always" title="安全消息" />
-    <view class="page-body message-body" role="main">
+    <view :style="sceneMotion" class="page-body page-body--tabbed message-body" role="main">
       <MobileLoadError v-if="loadError && !failedMore" :message="loadError" @retry="load()" />
       <MobileLoadingStatus v-if="loading" block :label="rows.length ? '正在更新消息…' : '正在读取提醒…'" />
       <view v-if="grouped.length" class="message-list">
@@ -113,10 +115,10 @@ onBeforeUnmount(requests.invalidate)
           { label: '待验收隐患', value: hazardTotal }
         ]" />
         <view :aria-busy="loading || loadingMore || undefined">
-          <view v-for="group in grouped" :key="group.day" class="message-group">
+          <view v-for="(group, groupIndex) in grouped" :key="group.day" class="message-group" :class="{ 'message-group--next': groupIndex > 0 }">
             <text class="message-group__date" role="heading" aria-level="2">{{ group.day }}</text>
             <view class="message-group__rows surface-card">
-              <MobileAction v-for="item in group.records" :key="`${item.type}-${item.id}`" class="message" @click="open(item.url)">
+              <MobileAction v-for="(item, rowIndex) in group.records" :key="`${item.type}-${item.id}`" class="message" :class="{ 'message--divided': rowIndex > 0 }" @click="open(item.url)">
                 <view class="message__icon mobile-icon-box" :class="{ 'message__icon--acceptance': item.type === '待验收' }"><MobileIcon :name="item.type === '待验收' ? 'check' : 'notice'" size="34rpx" /></view>
                 <view class="message__copy">
                   <view class="message__meta"><text class="message__type" :class="{ 'message__type--acceptance': item.type === '待验收' }">{{ item.type }}</text><text class="small">{{ formatDate(item.time, true).slice(-5) }}</text></view>
@@ -143,11 +145,11 @@ onBeforeUnmount(requests.invalidate)
 
 <style scoped lang="scss">
 .notice-summary { margin-bottom: var(--mobile-space-4); --mobile-metric-decoration: none; --mobile-metric-background: var(--smis-surface); }
-.message-group + .message-group { margin-top: var(--mobile-space-4); }
+.message-group--next { margin-top: var(--mobile-space-4); }
 .message-group__date { display: block; margin: 0 var(--mobile-space-1) var(--mobile-space-2); font-size: var(--mobile-type-name); font-weight: var(--mobile-font-semibold); color: var(--smis-muted); }
 .message.mobile-action { width: 100%; min-width: 0; margin: 0; padding: var(--mobile-space-3); border: 0; border-radius: 0; background: var(--smis-surface); text-align: start; display: flex; align-items: center; gap: var(--mobile-space-2); }
 .message.mobile-action:focus-visible { outline-offset: -3px; }
-.message + .message { border-top: var(--mobile-hairline) solid var(--smis-line); }
+.message.message--divided { border-top: var(--mobile-hairline) solid var(--smis-line); }
 .message__icon { width: 32px; height: 32px; border-radius: var(--mobile-control-radius); color: var(--smis-red-strong); background: var(--smis-red-soft); }
 .message__icon--acceptance { color: var(--smis-primary); background: var(--mobile-workspace-accent-surface); }
 .message__copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: var(--mobile-space-1); }

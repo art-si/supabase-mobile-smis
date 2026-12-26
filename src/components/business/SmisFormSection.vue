@@ -26,7 +26,7 @@ withDefaults(defineProps<{
 
 <style scoped lang="scss">
 .form-section { padding: var(--mobile-space-3); overflow: visible; }
-.form-section + .form-section { margin-top: var(--mobile-space-2); }
+
 .form-section__head { display: flex; align-items: center; gap: var(--mobile-space-2); }
 .form-section__icon { width: 58rpx; height: 58rpx; border-radius: var(--mobile-control-radius); color: var(--smis-primary); background: var(--mobile-workspace-accent-surface); }
 .form-section__copy { min-width: 0; flex: 1; display: flex; flex-direction: column; }

@@ -467,10 +467,13 @@ async function auditInteractions() {
   await page.getByRole('button', { name: '预览第 1 张现场照片原图' }).waitFor()
   const removePhoto = page.getByRole('button', { name: '删除第 1 张现场照片' })
   const uploadControls = await removePhoto.evaluate(element => {
-    const remove = element.getBoundingClientRect(), tile = element.closest('.mobile-evidence__item').getBoundingClientRect()
-    const retry = element.closest('.mobile-evidence__item').querySelector('.evidence-upload__retry').getBoundingClientRect()
-    const original = element.closest('.mobile-evidence__item').querySelector('.mobile-evidence__original').getBoundingClientRect()
-    return { width: remove.width, height: remove.height, top: remove.top - tile.top, right: tile.right - remove.right, overlap: remove.bottom - retry.top, originalOverlap: retry.bottom - original.top }
+    const item = element.closest('.mobile-evidence__item')
+    const remove = element.getBoundingClientRect(), tile = item.getBoundingClientRect()
+    const thumbnail = item.querySelector('.mobile-evidence__preview').getBoundingClientRect()
+    const retry = item.querySelector('.evidence-upload__retry').getBoundingClientRect()
+    const original = item.querySelector('.mobile-evidence__original').getBoundingClientRect()
+    return { width: remove.width, height: remove.height, top: remove.top - tile.top, right: tile.right - remove.right,
+      overlap: Math.max(remove.bottom, thumbnail.bottom) - retry.top, originalOverlap: retry.bottom - original.top }
   })
   assert.ok(uploadControls.width >= 44 && uploadControls.height >= 44 && uploadControls.top <= 1 && uploadControls.right <= 1 && uploadControls.overlap <= 0 && uploadControls.originalOverlap <= 0,
     `The upload controls must not overlap: ${JSON.stringify(uploadControls)}`)

@@ -17,6 +17,7 @@ import MobileField from '@mobile-core/components/MobileField.vue'
 import MobileSelect from '@mobile-core/components/MobileSelect.vue'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
+import { useSceneMotion } from '@mobile-core/native-motion'
 import { useAuthStore } from '@/stores/auth'
 import { useDictionaryStore } from '@/stores/dictionary'
 import { useProfileStore } from '@/stores/profile'
@@ -25,6 +26,7 @@ import { getErrorMessage } from '@/api/supabase'
 import { toHierarchyOptions } from '@/utils/options'
 
 const { themeName } = usePageTheme()
+const sceneMotion = useSceneMotion(() => 'quick')
 const nativeScope = getCurrentInstance()?.proxy
 
 function revealSection(id: string, focus = true) {
@@ -152,7 +154,7 @@ onShow(load)
   ]">
     <MobileTopBar capsule="always" title="现场随手拍" show-back />
 
-    <view class="page-body report-body" :class="{ 'report-body--with-dock': showSubmitDock }" role="main">
+    <view :style="sceneMotion" class="page-body page-body--tabbed report-body" :class="{ 'report-body--with-dock': showSubmitDock }" role="main">
       <MobileLoadError v-if="loadError" :message="loadError" @retry="load()" />
       <view v-if="loading" class="loading surface-card" aria-live="polite">
         <wd-loading color="var(--smis-primary)" />
@@ -163,7 +165,7 @@ onShow(load)
         <MobileEmptyState icon="check" title="上报成功" description="已进入待核准状态">
           <view class="receipt-actions">
             <text id="report-receipt-reference" class="receipt-reference" user-select>隐患编号 {{ reported.hazardNo }}</text>
-            <wd-button custom-class="smis-primary-action" type="primary" :round="false" aria-describedby="report-receipt-reference" @click="openReport">查看隐患</wd-button>
+            <MobileAction class="smis-primary-action" tone="primary" aria-describedby="report-receipt-reference" @click="openReport">查看隐患</MobileAction>
           </view>
         </MobileEmptyState>
       </view>
@@ -212,7 +214,7 @@ onShow(load)
           </view>
         </SmisFormSection>
 
-        <SmisFormSection title="隐患情况" icon="risk">
+        <SmisFormSection class="report-section-gap" title="隐患情况" icon="risk">
           <view class="form-stack">
             <view id="report-focus-hazardLevel">
               <MobileField field="report-hazardLevel" label="隐患等级" :error="fieldError('hazardLevel')" required>
@@ -237,7 +239,7 @@ onShow(load)
           </view>
         </SmisFormSection>
 
-        <view id="report-photo" class="report-evidence">
+        <view id="report-photo" class="report-evidence report-section-gap">
           <SmisFormSection title="现场证据" description="照片会进入后续核准、整改与验收记录" icon="camera">
             <SmisEvidenceUpload
               v-model="form.imageUrls"
@@ -274,7 +276,7 @@ onShow(load)
 </template>
 
 <style scoped lang="scss">
-.page-shell--tabbed .report-body--with-dock { padding-bottom: var(--mobile-space-6); }
+.report-body.report-body--with-dock { padding-bottom: var(--mobile-space-6); }
 .receipt-actions { display: grid; min-width: 0; justify-items: center; gap: var(--mobile-space-4); }
 .receipt-reference { color: var(--smis-text-strong); font-size: var(--mobile-type-name); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .loading { min-height: 340rpx; display: flex; align-items: center; justify-content: center; gap: var(--mobile-space-2); color: var(--smis-text-secondary); }
@@ -286,7 +288,7 @@ onShow(load)
 .reporter__verified { --mobile-inline-pair-gap: var(--mobile-space-1); min-height: 48rpx; padding: 2px var(--mobile-space-2); border-radius: 999px; background: var(--smis-green-soft); color: var(--smis-green-strong); font-size: var(--mobile-type-label); font-weight: var(--mobile-font-bold); }
 .form-stack { display: flex; flex-direction: column; gap: var(--mobile-space-4); }
 .option-warning { --mobile-inline-pair-gap: var(--mobile-space-2); padding: var(--mobile-space-2); border-radius: var(--mobile-control-radius); background: var(--smis-orange-soft); color: var(--smis-orange-strong); font-size: var(--mobile-type-label); }
-.report-evidence { margin-top: var(--mobile-space-2); }
+.report-section-gap { margin-top: var(--mobile-space-2); }
 .submit-note { margin: var(--mobile-space-3) 4rpx 0; color: var(--smis-text-secondary); font-size: var(--mobile-type-label); }
 .submit-note .i { width: 6px; height: 6px; border-radius: 50%; background: var(--smis-orange-strong); }
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { activateActionKey, preventActionKey } from '@mobile-core/action-keyboard'
+import MobileAction from '@mobile-core/components/MobileAction.vue'
 import MobileIcon from '@mobile-core/components/MobileIcon.vue'
 import SmisStatusTag from './SmisStatusTag.vue'
 
@@ -16,13 +16,10 @@ defineProps<{
   dangerCount?: number
 }>()
 const emit = defineEmits<{ click: [] }>()
-const open = () => emit('click')
 </script>
 
 <template>
-  <button class="mobile-action card" :class="`card--${status}`" role="button" tabindex="0"
-    hover-class="mobile-action--pressed" @click="open" @keydown="preventActionKey" @keyup="activateActionKey($event, open)"
-  >
+  <MobileAction class="card mobile-card-surface" :class="`card--${status}`" block @click="emit('click')">
     <view class="card__identity mobile-card-identity"><text class="card__code mobile-card-identity__main" translate="no">{{ code }}</text><SmisStatusTag :status="status" /></view>
     <text class="card__title line-clamp-2">{{ title }}</text>
     <view v-if="place" class="card__meta mobile-inline-pair mobile-inline-pair--start">
@@ -35,7 +32,7 @@ const open = () => emit('click')
       <text v-else-if="progress" class="card__progress">{{ progress }}</text>
       <MobileIcon name="chevron" size="14px" />
     </view>
-  </button>
+  </MobileAction>
 </template>
 
 <style scoped lang="scss">

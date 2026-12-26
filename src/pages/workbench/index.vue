@@ -11,12 +11,14 @@ import MobileIcon from '@mobile-core/components/MobileIcon.vue'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
 import MobileSearch from '@mobile-core/components/MobileSearch.vue'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
+import { useSceneMotion } from '@mobile-core/native-motion'
 import type { MobileIconName } from '@mobile-core/icons'
 import SmisBottomNav from '@/components/business/SmisBottomNav.vue'
 import { usePageTheme } from '@/composables/usePageTheme'
 import { useAuthStore } from '@/stores/auth'
 
 const { themeName } = usePageTheme()
+const sceneMotion = useSceneMotion(() => 'workbench')
 const tabs = ['全部', '现场作业', '基础台账', 'Web 端'] as const
 type Category = typeof tabs[number]
 type AppItem = { title: string; group: Exclude<Category, '全部'>; summary?: string; subtitle: string; icon: MobileIconName; url?: string }
@@ -60,7 +62,7 @@ onShow(() => useAuthStore().ensureValidSession())
         <MobileTopBar capsule="always" title="安全生产管理" :mark-src="staticAsset('favicon.svg')" show-menu
           menu-icon="work" menu-label="切换业务平台" @menu="actionsOpen = true" />
       </template>
-      <view class="page-body" role="main">
+      <view :style="sceneMotion" class="page-body page-body--tabbed" role="main">
         <view class="search-section">
           <MobileSearch v-model="query" name="app-keyword" label="搜索应用" placeholder="搜索应用名称或用途" liquid live />
         </view>

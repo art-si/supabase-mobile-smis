@@ -9,9 +9,14 @@
   }
 
   // The compact search label sits on the accent fill, which is light in dark mode.
+  /* #ifndef APP && VUE3-VAPOR */
   .page-shell.mobile-workspace .mobile-search__submit--compact .mobile-search__action-label--compact {
     color: var(--mobile-workspace-on-accent);
   }
+  /* #endif */
+  /* #ifdef APP && VUE3-VAPOR */
+  .mobile-search__action-label--compact { color: var(--mobile-workspace-on-accent); }
+  /* #endif */
 
   .page-body {
     width: 100%;
@@ -21,7 +26,7 @@
       max(var(--mobile-workspace-inset), var(--mobile-safe-left));
   }
 
-  .page-shell--tabbed .page-body {
+  .page-body.page-body--tabbed {
     padding-bottom: var(--smis-tabbar-space);
   }
 

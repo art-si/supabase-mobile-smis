@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { activateActionKey, preventActionKey } from '@mobile-core/action-keyboard'
+import MobileAction from '@mobile-core/components/MobileAction.vue'
 import MobileEvidence from '@mobile-core/components/MobileEvidence.vue'
 import MobileInlineLabel from '@mobile-core/components/MobileInlineLabel.vue'
 import { getErrorMessage, uploadFile } from '@/api/supabase'
@@ -144,26 +144,21 @@ function remove(item?: EvidenceItem) {
     <MobileEvidence
       class="evidence-upload__controls"
       :images="images" :label="title" :limit="max" :disabled="disabled" :uploading="busy"
-      overlay-remove status-overlay
+      overlay-remove status-overlay status-interactive
+      :status-visible="items.map(item => item.status !== 'ready')"
       @remove="remove(items[$event])" @upload="addPhotos"
     >
       <template #status="{ index }">
         <text v-if="items[index]?.status === 'uploading'" class="evidence-upload__state" role="status">上传中…</text>
-        <button
+        <MobileAction
           v-else-if="items[index]?.status === 'failed'"
-          class="mobile-action evidence-upload__retry"
-          role="button"
-          :tabindex="disabled || busy ? -1 : 0"
+          class="evidence-upload__retry"
           :aria-label="`重新上传第 ${index + 1} 张${title}`"
           :disabled="disabled || busy"
-          :aria-disabled="disabled || busy || undefined"
-          hover-class="mobile-action--pressed"
           @click="retry(items[index])"
-          @keydown="preventActionKey"
-          @keyup="activateActionKey($event, () => retry(items[index]))"
         >
           <MobileInlineLabel icon="refresh" label="重试上传" icon-size="14px" />
-        </button>
+        </MobileAction>
       </template>
     </MobileEvidence>
     <text v-if="evidenceError" class="smis-inline-error" role="alert">{{ evidenceError }}</text>

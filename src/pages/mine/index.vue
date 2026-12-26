@@ -15,6 +15,7 @@ import MobileIcon from '@mobile-core/components/MobileIcon.vue'
 import MobileSectionHeading from '@mobile-core/components/MobileSectionHeading.vue'
 import MobileTopBar from '@mobile-core/components/MobileTopBar.vue'
 import MobileWorkspace from '@mobile-core/components/MobileWorkspace.vue'
+import { useSceneMotion } from '@mobile-core/native-motion'
 // #ifdef MP-WEIXIN
 import MobileWechatPhoneBinding from '@mobile-core/components/MobileWechatPhoneBinding.vue'
 import { isWechatPhoneLoginEnabled } from '@mobile-core/wechat-phone-login'
@@ -24,6 +25,7 @@ import { useProfileStore } from '@/stores/profile'
 import { bindWechatPhoneNumber, getErrorMessage } from '@/api/supabase'
 
 const { theme, themeName } = usePageTheme()
+const sceneMotion = useSceneMotion(() => 'mine')
 const preset = computed(() => themePreset(theme.preset))
 const privacyVisible = ref(false)
 const profileVisible = ref(false)
@@ -59,7 +61,7 @@ onShow(load)
   <wd-config-provider :theme="themeName">
     <MobileWorkspace container-class="page-shell page-shell--tabbed mobile-page mobile-business-account" protect-weixin-capsule>
       <MobileTopBar capsule="always" title="我的" />
-      <view class="page-body" role="main">
+      <view :style="sceneMotion" class="page-body page-body--tabbed" role="main">
         <MobileAccountOverview
           :name="profile.profile?.employeeName || '安全生产用户'"
           :detail="profile.profile?.employeeNo || auth.user?.email || auth.user?.phone || '账号已登录'"

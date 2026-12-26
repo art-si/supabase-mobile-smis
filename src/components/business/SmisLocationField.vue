@@ -214,10 +214,12 @@ onBeforeUnmount(() => { locationSequence++; mapSequence++; h5Map?.destroy?.() })
 .location-field__resolved-address { margin-top: 4rpx; color: var(--smis-text-secondary); font-size: var(--mobile-type-label); line-height: 1.65; }
 .location-field__coordinates { margin-top: 5rpx; color: var(--smis-muted); font-size: var(--mobile-type-label); line-height: 1.35; font-variant-numeric: tabular-nums; }
 .location-field__map { display: block; width: 100%; height: 230rpx; }
+/* #ifdef H5 */
 .location-field__map-frame { display: grid; position: relative; min-height: max(300rpx, 180px); }
 .location-field__map--h5 { grid-area: 1 / 1; height: max(300rpx, 180px); }
 .location-field__map-state { grid-area: 1 / 1; padding: var(--mobile-space-3); background: var(--smis-panel); color: var(--smis-text-secondary); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mobile-space-2); font-size: var(--mobile-type-label); text-align: center; line-height: 1.5; }
 .location-field__map-state .small { font-size: var(--mobile-type-caption); }
+/* #endif */
 .location-field__map-meta { flex-wrap: wrap; min-height: 58rpx; padding: 0 var(--mobile-space-2); color: var(--smis-muted); display: flex; align-items: center; justify-content: space-between; gap: var(--mobile-space-2); font-size: var(--mobile-type-label); }
 .location-field__map-status { color: var(--smis-green-strong); font-weight: var(--mobile-font-bold); }
 </style>
