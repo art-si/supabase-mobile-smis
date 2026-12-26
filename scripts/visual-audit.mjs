@@ -1,14 +1,13 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { chromium } from 'playwright'
-import { installBuiltPages, installFixtures, session } from './audit-fixtures.mjs'
+import { installBuiltPages, installFixtures, launchAuditBrowser, session } from './audit-fixtures.mjs'
 
 const base = process.env.SMIS_AUDIT_BASE || 'http://127.0.0.1:5173/'
 const output = resolve(process.env.SMIS_AUDIT_OUTPUT || 'artifacts/visual-audit')
 const pageConfig = await readFile(new URL('../src/pages.json', import.meta.url), 'utf8')
 const { pages: routes } = JSON.parse(pageConfig.replace(/^[ \t]*\/\/ #(?:ifdef|ifndef|endif)\b.*$/gm, ''))
 await mkdir(output, { recursive: true })
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await launchAuditBrowser()
 const results = [], errors = []
 try {
   const screens = [

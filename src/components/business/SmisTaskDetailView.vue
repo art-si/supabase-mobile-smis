@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { UserFacingError } from '@mobile-core/user-facing-error'
 import MobileLoadError from '@mobile-core/components/MobileLoadError.vue'
 
 import { usePageTheme } from '@/composables/usePageTheme'
@@ -84,7 +85,7 @@ async function save(complete: boolean) {
     if (props.kind === 'risk') {
       const risk = task as RiskTaskDetail
       const employeeId = profile.profile?.employeeId || risk.actualExecutorEmployeeId || risk.assigneeEmployeeId
-      if (!employeeId) throw new Error('当前账号未关联员工档案')
+      if (!employeeId) throw new UserFacingError('当前账号未关联员工档案')
       await saveRiskExecution(auth.token, {
         id: risk.id,
         actualExecutorEmployeeId: employeeId,

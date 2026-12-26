@@ -17,8 +17,8 @@ export const useAuthStore = defineStore('auth', () => useBusinessAuth({
   async verify(token) {
     const [options, dictionaries] = await Promise.all([getReportingOptions(token), listDictionaries(token)])
     return () => {
-      useProfileStore().$patch({ options })
-      useDictionaryStore().$patch({ ...dictionaries, loaded: true })
+      useProfileStore().replace(options)
+      useDictionaryStore().replace(dictionaries)
     }
   },
   clear() {

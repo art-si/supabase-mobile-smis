@@ -7,6 +7,8 @@ import MobileInlineLabel from '@mobile-core/components/MobileInlineLabel.vue'
 import MobileLocationFeedback from '@mobile-core/components/MobileLocationFeedback.vue'
 import { revealControl } from '@mobile-core/form-focus'
 import { LocationPermissionError } from '@mobile-core/location'
+import { LocationError } from '@mobile-core/location-error'
+import { getErrorMessage } from '@/api/supabase'
 import { useThemeStore } from '@/stores/theme'
 import { createAmapPointMap, getCurrentGcj02Location, type AmapMapHandle, type CapturedLocation } from '@/utils/location'
 
@@ -94,7 +96,8 @@ async function locate() {
   } catch (error) {
     if (sequence !== locationSequence) return
     locationPermissionDenied.value = error instanceof LocationPermissionError
-    const message = error instanceof Error ? error.message : '定位失败，请稍后重试'
+    const message = error instanceof LocationError && error.message !== error.code
+      ? error.message : getErrorMessage(error, '定位失败，请稍后重试')
     locationError.value = `${message}。也可手动填写具体位置。`
     if (locationPermissionDenied.value) emit('permission-denied')
   } finally {
@@ -111,6 +114,7 @@ async function renderH5Map(result: CapturedLocation) {
   mapLoading.value = true
   mapError.value = ''
   await nextTick()
+  if (sequence !== mapSequence) return
   h5Map?.destroy?.()
   h5Map = undefined
   try {
@@ -118,7 +122,7 @@ async function renderH5Map(result: CapturedLocation) {
     if (sequence !== mapSequence) { handle.destroy?.(); return }
     h5Map = handle
   } catch (error) {
-    if (sequence === mapSequence) mapError.value = error instanceof Error ? error.message : '地图加载失败，请重试'
+    if (sequence === mapSequence) mapError.value = getErrorMessage(error, '地图加载失败，请重试')
   } finally {
     if (sequence === mapSequence) mapLoading.value = false
   }

@@ -1,4 +1,5 @@
-import { createAmapSdkLoader, ensureAmapPlugin } from '@mobile-core/amap-js'
+import { createAmapSdkLoader, ensureAmapPlugin, prepareAmapProxy } from '@mobile-core/amap-js'
+import { UserFacingError } from '@mobile-core/user-facing-error'
 import { captureBrowserGcj02, captureNativeGcj02, type LocationCoordinates } from '@mobile-core/location'
 
 export interface CapturedLocation extends LocationCoordinates {
@@ -27,7 +28,6 @@ interface AmapApi {
 declare global {
   interface Window {
     AMap?: AmapApi
-    _AMapSecurityConfig?: { securityJsCode: string } | { serviceHost: string }
   }
 }
 
@@ -93,21 +93,18 @@ const loadAmap = createAmapSdkLoader<AmapApi>({
   readSdk: () => window.AMap,
   key: import.meta.env.VITE_AMAP_KEY || '',
   plugins: ['Geocoder'],
-  prepare: () => {
-    const securityJsCode = import.meta.env.VITE_AMAP_SECURITY_JS_CODE
-    if (securityJsCode) window._AMapSecurityConfig = { securityJsCode }
-  },
+  prepare: () => prepareAmapProxy(import.meta.env.VITE_AMAP_SERVICE_HOST),
   async ready(AMap) {
-    if (!await ensureAmapPlugin(AMap, 'Geocoder')) throw new Error('地址解析服务不可用')
+    if (!await ensureAmapPlugin(AMap, 'Geocoder')) throw new UserFacingError('地址解析服务不可用')
   },
-  timeoutError: () => new Error('地图加载超时，请检查网络后重试')
+  timeoutError: () => new UserFacingError('地图加载超时，请检查网络后重试')
 })
 
 export async function createAmapPointMap(containerId: string, point: CapturedLocation): Promise<AmapMapHandle> {
   const key = import.meta.env.VITE_AMAP_KEY
-  if (!key) throw new Error('地图暂不可用，已保留位置坐标')
+  if (!key) throw new UserFacingError('地图暂不可用，已保留位置坐标')
   const AMap = await loadAmap()
-  if (!AMap.Map || !AMap.Marker) throw new Error('地图服务暂不可用，请重试')
+  if (!AMap.Map || !AMap.Marker) throw new UserFacingError('地图服务暂不可用，请重试')
 
   const map = new AMap.Map(containerId, {
     zoom: 16,
@@ -133,7 +130,7 @@ export async function createAmapPointMap(containerId: string, point: CapturedLoc
       }
       const timeout = setTimeout(() => {
         map.off?.('complete', complete)
-        reject(new Error('地图加载超时，已保留位置坐标'))
+        reject(new UserFacingError('地图加载超时，已保留位置坐标'))
       }, 12000)
       map.on?.('complete', complete)
     })

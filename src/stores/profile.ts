@@ -1,16 +1,10 @@
 import { defineStore } from 'pinia'
+import { computed } from 'vue'
 import { getReportingOptions } from '@/api/smis'
-import type { ReportingOptions } from '@/api/types'
+import { useReportingData } from './reporting-data'
 
-export const useProfileStore = defineStore('profile', {
-  state: () => ({ options: null as ReportingOptions | null, loading: false }),
-  getters: { profile: (state) => state.options?.profile || null },
-  actions: {
-    async load(token: string, force = false) {
-      if (!token || this.loading || (this.options && !force)) return this.options
-      this.loading = true
-      try { this.options = await getReportingOptions(token); return this.options } finally { this.loading = false }
-    },
-    clear() { this.options = null; this.loading = false }
-  }
+export const useProfileStore = defineStore('profile', () => {
+  const { data: options, ...resource } = useReportingData(getReportingOptions)
+  const profile = computed(() => options.value?.profile || null)
+  return { options, profile, ...resource }
 })

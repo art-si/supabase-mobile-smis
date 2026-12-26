@@ -1,5 +1,13 @@
 // Browser-only fixtures: intercepted requests never reach the production database.
 import { isAbsolute, relative, resolve } from 'node:path'
+import { chromium } from 'playwright'
+
+export function launchAuditBrowser() {
+  return chromium.launch({
+    channel: 'chrome', headless: true,
+    args: process.env.SMIS_AUDIT_DISABLE_GPU === '1' ? ['--disable-gpu', '--disable-software-rasterizer'] : []
+  })
+}
 
 export async function installBuiltPages(page, base) {
   if (!process.env.SMIS_AUDIT_BUILD) return
@@ -41,8 +49,13 @@ const dictionaries = {
 const overview = { total: 1, notStarted: 0, inProgress: 1, overdue: 0, completed: 0, cancelled: 0 }
 export async function installFixtures(page, state = { empty: false, failure: false }) {
   const executions = new Map()
+  await page.route('**/_AMapService/health', route => route.fulfill({
+    status: 204, headers: { 'Access-Control-Allow-Origin': '*' }
+  }))
   await page.route('**/audit-evidence.svg*', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#e2e8f0"/><path d="M0 330h600v70H0z" fill="#94a3b8"/><path d="M80 330V150l120 70V150l120 70V120h180v210z" fill="#64748b"/><path d="M340 170h110v100H340z" fill="#cbd5e1"/><path d="M120 270h140v20H120z" fill="#fbbf24"/></svg>' }))
-  await page.route(url => ['smis-audit.invalid', 'ckbftoopuyophiebamwy.supabase.co'].includes(url.hostname) || url.origin === process.env.SMIS_AUDIT_API_ORIGIN, async route => {
+  // Match the API contract even when the local build targets a different project.
+  await page.route(url => /^\/(?:auth|functions|rest|storage)\/v1\//.test(url.pathname) ||
+    url.origin === process.env.SMIS_AUDIT_API_ORIGIN, async route => {
     const { pathname: path, searchParams } = new URL(route.request().url())
     if (Object.hasOwn(dictionaries, path)) {
       // A short page is not EOF: simulate a lower server cap than the requested size.

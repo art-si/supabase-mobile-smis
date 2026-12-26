@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { UserFacingError } from '@mobile-core/user-facing-error'
 import { computed, ref } from 'vue'
 import MobileAccountOverview from '@mobile-core/components/MobileAccountOverview.vue'
 import MobileBottomSheet from '@mobile-core/components/MobileBottomSheet.vue'
@@ -47,7 +48,7 @@ async function load() {
 }
 // #ifdef MP-WEIXIN
 async function bindWechatPhone(phoneCode: string) {
-  if (!(await auth.ensureValidSession())) throw new Error('登录已过期，请重新登录')
+  if (!(await auth.ensureValidSession())) throw new UserFacingError('登录已过期，请重新登录')
   await bindWechatPhoneNumber(phoneCode, auth.token)
 }
 // #endif

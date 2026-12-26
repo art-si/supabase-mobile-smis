@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { chromium } from 'playwright'
-import { installBuiltPages, installFixtures, seedSession, session } from './audit-fixtures.mjs'
+import { installBuiltPages, installFixtures, launchAuditBrowser, seedSession, session } from './audit-fixtures.mjs'
 const base = process.env.SMIS_AUDIT_BASE || 'http://127.0.0.1:5173/'
 const flowOutput = process.env.SMIS_AUDIT_FLOW_OUTPUT
 if (flowOutput) await mkdir(flowOutput, { recursive: true })
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await launchAuditBrowser()
 const photoPng = { name: 'audit.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aA0cAAAAASUVORK5CYII=', 'base64') }
 async function choosePhoto(page, photo = photoPng) {
   const chooser = page.waitForEvent('filechooser')
@@ -818,6 +817,10 @@ async function auditInteractions() {
     throw new Error('Map fixture not reached. Start local H5 with VITE_AMAP_KEY=smis-browser-fixture.', { cause: error })
   })
   await mapPage.locator('.location-field__map-state').waitFor({ state: 'hidden' })
+  assert.deepEqual(await mapPage.evaluate(() => {
+    const config = window._AMapSecurityConfig
+    return { path: new URL(config.serviceHost).pathname, clientSecret: 'securityJsCode' in config }
+  }), { path: '/_AMapService', clientSecret: false })
   const capturedLocation = mapPage.locator('.location-field__input input')
   assert.match(await capturedLocation.inputValue(), /114\./)
   await mapPage.getByRole('button', { name: '清除位置', exact: true }).click()
